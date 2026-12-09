@@ -62,6 +62,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // App links (audit APP-03): Apple reads this file as JSON. APPLE_TEAM_ID
+        // in it is a placeholder until the Apple Developer account is active.
+        source: "/.well-known/apple-app-site-association",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
+      {
         // The Admin Portal is never cached by shared caches, and never indexed
         source: "/admin/:path*",
         headers: [

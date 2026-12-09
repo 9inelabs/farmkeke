@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.farmkeke.app",
+      "associatedDomains": ["applinks:farmkeke.com"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -24,6 +25,20 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
       "package": "com.farmkeke.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "farmkeke.com", "pathPrefix": "/orders/" },
+            { "scheme": "https", "host": "farmkeke.com", "pathPrefix": "/shop/product/" },
+            { "scheme": "https", "host": "farmkeke.com", "pathPrefix": "/shop/farm/" },
+            { "scheme": "https", "host": "farmkeke.com", "pathPrefix": "/pay/" },
+            { "scheme": "https", "host": "farmkeke.com", "path": "/reset-password" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
