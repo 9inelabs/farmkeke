@@ -13,7 +13,11 @@ const adminHost = process.env.NEXT_PUBLIC_ADMIN_HOST?.trim() || (process.env.VER
 // value copied from .env.local there sent link previews to localhost:3000.
 const envSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() ?? "";
 const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(envSiteUrl);
-const siteUrl = envSiteUrl && !(isLocal && process.env.VERCEL) ? envSiteUrl : "https://farmkeke.com";
+// Audit WEB-01 (9 Dec 2026): a public address set as http:// is upgraded to
+// https://, so robots.txt, the sitemap and canonical links never point at the
+// insecure address (the live site had NEXT_PUBLIC_SITE_URL=http://farmkeke.com).
+const secureSiteUrl = isLocal ? envSiteUrl : envSiteUrl.replace(/^http:\/\//i, "https://");
+const siteUrl = secureSiteUrl && !(isLocal && process.env.VERCEL) ? secureSiteUrl : "https://farmkeke.com";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

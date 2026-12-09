@@ -16,6 +16,9 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  // Audit WEB-04: every page's canonical address is its own path on the main
+  // site address (https://farmkeke.com); pages with their own canonical keep it.
+  alternates: { canonical: "./" },
   title: {
     default: "Farmkeke · From the farm directly to your home",
     template: "%s · Farmkeke",
