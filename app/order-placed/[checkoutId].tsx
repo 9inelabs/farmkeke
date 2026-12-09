@@ -13,6 +13,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Check, CheckCircle, Info, Receipt, ShieldCheck } from "@/components/icons";
 import { Stagger } from "@/components/motion/reveal";
 import { Avatar, Button, Notice, PasswordRules, Skeleton, StatusScreen, Text, TextField } from "@/components/ui";
+import type { Id } from "@convex/_generated/dataModel";
+import { ConfirmContact } from "@/features/checkout/ConfirmContact";
 import { useCheckoutDraft } from "@/features/checkout/draft";
 import { plural } from "@/features/checkout/useQuote";
 import { PushPrimer, usePrimer } from "@/features/push/PushPrimer";
@@ -30,6 +32,8 @@ export default function OrderPlaced() {
   const { checkoutId } = useLocalSearchParams<{ checkoutId: string }>();
   const { isLoading: authLoading } = useConvexAuth();
   const live = useQuery(api.orders.consumer.placedSummary, authLoading ? "skip" : { checkoutId });
+  // A guest's delivery order waits for a code before it reaches the farm (audit SEC-06)
+  const verify = useQuery(api.guestVerify.status, authLoading ? "skip" : { checkoutId: checkoutId as Id<"checkouts"> });
   // Keep showing the order while a guest becomes an account (the query is
   // briefly empty between sign-up and the orders moving over).
   const [kept, setKept] = useState<typeof live>(undefined);
@@ -113,13 +117,16 @@ export default function OrderPlaced() {
               <Check size={40} color={colors.forest} strokeWidth={2.5} />
             </View>
             <Text variant="displaySmall" align="center" accessibilityRole="header" style={styles.heroTitle}>
-              Order placed{first ? `. Thank you, ${first}` : ""}
+              {verify?.needed ? "Almost done" : `Order placed${first ? `. Thank you, ${first}` : ""}`}
             </Text>
             <Text variant="body" color={colors.inkSoft} align="center">
-              We've sent your {many ? "orders to the farms" : "order to the farm"}.{unpaid ? " Nothing to pay yet." : ""} We'll keep you{" "}
-              posted in the app and by email, and text {displayPhone(summary.contact.phone)} your bill.
+              {verify?.needed
+                ? `Confirm it's you below and we'll send your ${many ? "orders to the farms" : "order to the farm"}. Nothing to pay yet.`
+                : `We've sent your ${many ? "orders to the farms" : "order to the farm"}.${unpaid ? " Nothing to pay yet." : ""} We'll keep you posted in the app and by email, and text ${displayPhone(summary.contact.phone)} your bill.`}
             </Text>
           </View>
+
+          {verify?.needed ? <ConfirmContact checkoutId={checkoutId as Id<"checkouts">} status={verify} /> : null}
 
           {billReady ? (
             <View style={styles.bill}>

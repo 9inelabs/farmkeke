@@ -12,6 +12,8 @@ import { endWithFullRefund, SYSTEM, transition, type OrderStatus } from "../lib/
 import { getRules, HOUR } from "../lib/settings";
 
 const BATCH = 50;
+// A guest's unconfirmed delivery order (audit SEC-06) expires after this
+const UNCONFIRMED_GUEST_MS = 24 * 3_600_000;
 
 // Waiting for the farm to accept: paid pickup orders, unpaid delivery orders
 const WAITING: OrderStatus[] = ["paid", "placed"];
@@ -74,8 +76,25 @@ export const expireUnanswered = internalMutation({
       );
     }
     for (const order of due.slice(0, BATCH)) await expire(ctx, order);
-    if (due.length >= BATCH) await ctx.scheduler.runAfter(0, internal.orders.system.expireUnanswered, {});
-    return { expired: Math.min(due.length, BATCH) };
+    // Audit SEC-06: a guest's delivery order never confirmed with a code
+    // expires after a day; the farm never saw it, so only the shopper is told
+    const unconfirmed = await ctx.db
+      .query("orders")
+      .withIndex("by_status", (q) => q.eq("status", "awaiting_verification").lt("_creationTime", now - UNCONFIRMED_GUEST_MS))
+      .take(BATCH);
+    for (const order of unconfirmed) {
+      const ended = await endWithFullRefund(ctx, order, "expired", SYSTEM, {}, "The shopper didn't confirm their contact within a day", true);
+      await notifyConsumer(
+        ctx,
+        ended,
+        "order_expired",
+        `Order ${order.number} expired`,
+        "You didn't confirm your phone or email within a day, so the order wasn't sent to the farm. You haven't been charged.",
+      );
+      await checkBill(ctx, order.checkoutId);
+    }
+    if (due.length >= BATCH || unconfirmed.length >= BATCH) await ctx.scheduler.runAfter(0, internal.orders.system.expireUnanswered, {});
+    return { expired: Math.min(due.length, BATCH) + unconfirmed.length };
   },
 });
 

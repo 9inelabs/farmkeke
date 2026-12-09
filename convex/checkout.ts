@@ -24,6 +24,7 @@ import {
 import { MAX_OPEN_BILLS } from "./lib/bill";
 import { notifyConsumer, notifyFarm, smsSending } from "./lib/notify";
 import { orderStatusChanged } from "./lib/orderCounts";
+import { sendToFarm } from "./lib/sendToFarm";
 import { looksLikeEmail, normalizeNigerianPhone } from "./lib/phone";
 import { hitLimit } from "./lib/rateLimit";
 import { getRules, HOUR } from "./lib/settings";
@@ -451,6 +452,10 @@ export const place = mutation({
     });
 
     const actor = { kind: user.isAnonymous ? ("guest" as const) : ("consumer" as const), id: user._id };
+    // Audit SEC-06: a guest who hasn't confirmed a phone or email yet does so
+    // before a delivery order reaches the farm (guests are free to make, so
+    // this stops fake orders flooding farms)
+    const needsVerification = user.isAnonymous === true && delivery && user.contactVerifiedAt === undefined;
     const rules = await getRules(ctx);
     const now = Date.now();
     const orders: { orderId: Id<"orders">; number: string; farmName: string; totalKobo: number }[] = [];
@@ -467,14 +472,16 @@ export const place = mutation({
       }));
       await takeStock(ctx, items);
       const number = await orderNumber(ctx);
-      // Orders go to the farm now, unpaid, with the usual 24 hours to answer
-      const respondBy = now + rules.farmerResponseHours * HOUR;
+      // Orders go to the farm now, unpaid, with the usual 24 hours to answer.
+      // A guest's delivery order waits for the guest to confirm their phone or
+      // email first (audit SEC-06): the farm doesn't see it until then.
+      const status = needsVerification ? ("awaiting_verification" as const) : ("placed" as const);
       const orderId = await ctx.db.insert("orders", {
         checkoutId,
         userId: user._id,
         farmId: farm.farmId,
         number,
-        status: "placed",
+        status,
         escrow: "none",
         fulfilment: args.fulfilment,
         items,
@@ -484,32 +491,10 @@ export const place = mutation({
         address,
         pickupCode: delivery ? undefined : newPickupCode(),
         contact,
-        respondBy,
       });
-      await orderStatusChanged(ctx, null, "placed");
-      await logOrderEvent(ctx, orderId, "placed", actor);
-      const expiryJobId = await ctx.scheduler.runAt(respondBy, internal.orders.system.expireOne, { orderId });
-      await ctx.db.patch("orders", orderId, { expiryJobId });
-      const order = (await ctx.db.get("orders", orderId))!;
-      await notifyFarm(
-        ctx,
-        order,
-        "order_new",
-        delivery ? "New delivery order" : "New pickup order",
-        `Order ${number} is waiting. Accept or decline within ${rules.farmerResponseHours} hours. ` +
-          (delivery
-            ? "The shopper pays once Farmkeke has priced the delivery; the rider only collects after that."
-            : "The shopper pays once you accept; hand it over only when the app shows it's paid."),
-      );
-      await notifyConsumer(
-        ctx,
-        order,
-        "order_received",
-        `Order ${number} received`,
-        delivery
-          ? `We've sent it to ${farm.farmName}. Once they accept, we'll arrange a rider and send your bill, delivery included.`
-          : `We've sent it to ${farm.farmName}. Once they accept, we'll send your bill to pay.`,
-      );
+      await orderStatusChanged(ctx, null, status);
+      await logOrderEvent(ctx, orderId, status, actor);
+      if (!needsVerification) await sendToFarm(ctx, (await ctx.db.get("orders", orderId))!, farm.farmName);
       orders.push({ orderId, number, farmName: farm.farmName, totalKobo: farm.itemsTotalKobo });
     }
     const checkout = (await ctx.db.get("checkouts", checkoutId))!;
@@ -520,6 +505,8 @@ export const place = mutation({
       orders,
       // Every order is paid when the bill comes, once the farm accepts
       payNow: false,
+      // The guest confirms a code before the orders reach the farms (SEC-06)
+      needsVerification,
     };
   },
 });

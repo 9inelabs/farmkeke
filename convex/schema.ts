@@ -85,6 +85,10 @@ export const listingUnit = v.object({
 // Screen Inventory "Escrow order states", plus the side states. Packing is a
 // step inside "preparing" (packedAt), not its own status.
 export const orderStatus = v.union(
+  // A guest's delivery order before the guest confirms their phone or email
+  // with a code (audit SEC-06, 9 Dec 2026). Farms never see it; it becomes
+  // "placed" once confirmed, or expires after a day.
+  v.literal("awaiting_verification"),
   v.literal("awaiting_payment"),
   // Delivery orders: placed but not paid. The farm accepts and packs first;
   // the shopper pays once staff have priced the delivery (the bill).
@@ -254,6 +258,9 @@ export default defineSchema({
     pinFailures: v.optional(v.number()),
     pinLockedAt: v.optional(v.number()),
     isAnonymous: v.optional(v.boolean()),
+    // Guests (audit SEC-06): when they confirmed a phone or email with a
+    // code, so their later delivery orders go straight to the farm
+    contactVerifiedAt: v.optional(v.number()),
     // Before the Admin Portal: the staff role set from the CLI. Replaced by
     // staffMembers + staffRoles; admin/setup.migrateLegacyStaff copies it over.
     staffRole: v.optional(staffRole),

@@ -100,6 +100,11 @@ export const api = {
     setNotify: makeFunctionReference<"mutation", { "listingId": Id<"listings">; "on": boolean }, any>("favorites:setNotify"),
     toggle: makeFunctionReference<"mutation", { "listingId": Id<"listings"> }, any>("favorites:toggle"),
   },
+  guestVerify: {
+    confirm: makeFunctionReference<"mutation", { "checkoutId": Id<"checkouts">; "code": string }, any>("guestVerify:confirm"),
+    sendCode: makeFunctionReference<"action", { "checkoutId": Id<"checkouts">; "by": "sms" | "email"; "device"?: string }, any>("guestVerify:sendCode"),
+    status: makeFunctionReference<"query", { "checkoutId": Id<"checkouts"> }, any>("guestVerify:status"),
+  },
   listings: {
     bulkAction: makeFunctionReference<"mutation", { "listingIds": Array<Id<"listings">>; "action": "pause" | "resume" | "out_of_stock" | "delete" }, any>("listings:bulkAction"),
     createDraft: makeFunctionReference<"mutation", Record<string, never>, any>("listings:createDraft"),

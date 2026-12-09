@@ -20,6 +20,8 @@ export const SYSTEM: Actor = { kind: "system" };
 
 /** Allowed moves. Anything else is a WRONG_STATUS error. */
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
+  // A guest's delivery order until the guest confirms with a code (SEC-06)
+  awaiting_verification: ["placed", "expired", "cancelled"],
   awaiting_payment: ["paid", "cancelled"],
   // Delivery: unpaid until the bill (lib/bill.ts); the farm answers first
   placed: ["accepted", "declined", "expired", "cancelled"],

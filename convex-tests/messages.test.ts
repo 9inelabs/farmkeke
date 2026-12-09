@@ -47,7 +47,7 @@ async function seed(t: T) {
     };
     const ada = await user({ name: "Ada", email: "ada@example.com", phone: "+2348031110001" }, "ExponentPushToken[ada]");
     const bayo = await user({ name: "Bayo", email: "bayo@example.com" });
-    const guest = await user({ isAnonymous: true }, "ExponentPushToken[guest]");
+    const guest = await user({ isAnonymous: true, contactVerifiedAt: 1 }, "ExponentPushToken[guest]");
     const blocked = await user({ name: "Blocked", email: "x@example.com", blockedAt: Date.now() });
     const farmer = await user({ name: "Okafor", phone: "+2348030000001" }, "ExponentPushToken[farmer]");
     const appId = await ctx.db.insert("farmerApplications", { userId: farmer.id, status: "approved", categoryIds: [], seasons: [], collectionHours: [] } as any);

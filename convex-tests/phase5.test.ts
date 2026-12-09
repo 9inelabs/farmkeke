@@ -51,8 +51,8 @@ async function seed(t: T) {
       if (typeof fields.staffRole === "string") await grantStaff(ctx, { id, sessionId }, fields.staffRole);
       return { id, sessionId };
     };
-    const guest = await user({ isAnonymous: true });
-    const guest2 = await user({ isAnonymous: true });
+    const guest = await user({ isAnonymous: true, contactVerifiedAt: 1 });
+    const guest2 = await user({ isAnonymous: true, contactVerifiedAt: 1 });
     const account = await user({ name: "Ada Obi", email: "ada@example.com", phone: "+2348031112222" });
     await ctx.db.insert("authAccounts", { userId: account.id, provider: "password", providerAccountId: "ada@example.com" } as any);
     const farmerA = await user({ name: "Musa Bello", email: "a@example.com", phone: "+2348030000001" });

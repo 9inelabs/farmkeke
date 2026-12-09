@@ -4190,6 +4190,10 @@
               "value": [
                 {
                   "type": "literal",
+                  "value": "awaiting_verification"
+                },
+                {
+                  "type": "literal",
                   "value": "awaiting_payment"
                 },
                 {
@@ -8906,6 +8910,142 @@
             "fieldType": {
               "type": "id",
               "tableName": "listings"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": null
+    },
+    {
+      "identifier": "guestVerify.js:confirm",
+      "functionType": "Mutation",
+      "visibility": {
+        "kind": "public"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "checkoutId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "checkouts"
+            },
+            "optional": false
+          },
+          "code": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": null
+    },
+    {
+      "identifier": "guestVerify.js:issue",
+      "functionType": "Mutation",
+      "visibility": {
+        "kind": "internal"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "checkoutId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "checkouts"
+            },
+            "optional": false
+          },
+          "codeHash": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "by": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "sms"
+                },
+                {
+                  "type": "literal",
+                  "value": "email"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "device": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": null
+    },
+    {
+      "identifier": "guestVerify.js:sendCode",
+      "functionType": "Action",
+      "visibility": {
+        "kind": "public"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "checkoutId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "checkouts"
+            },
+            "optional": false
+          },
+          "by": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "sms"
+                },
+                {
+                  "type": "literal",
+                  "value": "email"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "device": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": null
+    },
+    {
+      "identifier": "guestVerify.js:status",
+      "functionType": "Query",
+      "visibility": {
+        "kind": "public"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "checkoutId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "checkouts"
             },
             "optional": false
           }

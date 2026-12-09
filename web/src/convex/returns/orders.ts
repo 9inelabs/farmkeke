@@ -175,6 +175,8 @@ const photoUrls = (o: Raw | undefined): string[] =>
 
 /** Where an order is in the escrow flow (Screen Inventory "Escrow order states"). */
 export type OrderStage =
+  // A guest's delivery order before they confirm their phone or email (audit SEC-06)
+  | "awaiting_verification"
   | "awaiting_payment"
   | "paid"
   | "accepted"
@@ -193,6 +195,7 @@ export type OrderStage =
   | "unknown";
 
 const STAGE_WORDS: Array<[RegExp, OrderStage]> = [
+  [/^awaiting_verification$/, "awaiting_verification"],
   [/await\w*pay|pending_pay|unpaid|payment_pending/, "awaiting_payment"],
   [/await\w*confirm|to_confirm|unconfirmed/, "delivered"],
   [/pending_accept|await\w*accept|await\w*farm|^new$|^paid$|^placed$/, "paid"],
@@ -221,6 +224,7 @@ export function stageOf(status: string | undefined): OrderStage {
 
 /** Rank on the happy path, used to mark timeline steps done. */
 export const STAGE_RANK: Record<OrderStage, number> = {
+  awaiting_verification: 0,
   awaiting_payment: 0,
   paid: 1,
   accepted: 2,
@@ -422,6 +426,8 @@ export function toOrderView(raw: unknown): OrderView | null {
 /** Status badge text and colour class (words always shown, never colour alone). */
 export function statusBadge(o: Pick<OrderView, "stage" | "fulfilment">): { label: string; cls: string } {
   switch (o.stage) {
+    case "awaiting_verification":
+      return { label: "Confirm to send", cls: "b-pend" };
     case "awaiting_payment":
       return { label: "Awaiting payment", cls: "b-pend" };
     case "paid":

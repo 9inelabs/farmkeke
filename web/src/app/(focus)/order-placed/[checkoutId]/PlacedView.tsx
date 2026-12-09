@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { claimPendingGuestOrders, forgetClaimToken, saveClaimToken } from "@/components/account/claim";
+import { ConfirmContact, type ConfirmStatus } from "@/components/checkout/ConfirmContact";
 import { draft } from "@/components/checkout/draft";
 import { looksLikeEmail } from "@/components/checkout/draft";
 import { MinimalHeader, NARROW_WRAP } from "@/components/layout/SimpleHeaders";
@@ -19,6 +20,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { PasswordField, TextField } from "@/components/ui/Field";
 import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { api } from "@/convex/api";
+import type { Id } from "@/convex/api";
 import type { PlacedSummary } from "@/convex/returns/checkout";
 import { stageOf, statusBadge } from "@/convex/returns/orders";
 import { errorCode, useViewer } from "@/lib/auth";
@@ -75,6 +77,11 @@ export function PlacedView({ checkoutId }: { checkoutId: string }) {
     | PlacedSummary
     | null
     | undefined;
+  // A guest's delivery order waits for a code before it reaches the farm (audit SEC-06)
+  const verify = useQuery(api.guestVerify.status, authLoading ? "skip" : { checkoutId: checkoutId as Id<"checkouts"> }) as
+    | ConfirmStatus
+    | null
+    | undefined;
   // Keep showing the order while the guest becomes an account (the query is
   // briefly empty between sign-up and the orders moving over).
   const [kept, setKept] = useState<PlacedSummary | null>(null);
@@ -96,7 +103,7 @@ export function PlacedView({ checkoutId }: { checkoutId: string }) {
 
   if (summary === undefined || (live === undefined && !kept) || toPay) return <PlacedSkeleton />;
   if (summary === null) return <NotFound />;
-  return <Placed summary={summary} />;
+  return <Placed summary={summary} checkoutId={checkoutId} verify={verify ?? null} />;
 }
 
 function NotFound() {
@@ -115,7 +122,7 @@ function NotFound() {
   );
 }
 
-function Placed({ summary }: { summary: PlacedSummary }) {
+function Placed({ summary, checkoutId, verify }: { summary: PlacedSummary; checkoutId: string; verify: ConfirmStatus | null }) {
   const { status: viewerStatus } = useViewer();
   const placed = draft.use().placed;
   const mine = placed?.checkoutId === summary.checkoutId ? placed : null;
@@ -172,14 +179,22 @@ function Placed({ summary }: { summary: PlacedSummary }) {
           </span>
           <div className="min-w-[280px] flex-1 m:min-w-0">
             <h1 className="m-0 font-display text-[24px] leading-8 font-bold tracking-[-0.025em] m:text-[26px] m:leading-[34px]">
-              Order placed. Thank you{name ? `, ${name}` : ""}
+              {verify?.needed ? "Almost done" : `Order placed. Thank you${name ? `, ${name}` : ""}`}
             </h1>
-            <p className="p mt-1">
-              We&apos;ve sent your {orders.length > 1 ? "orders to the farms" : "order to the farm"}.
-              {unpaid ? " Nothing to pay yet." : ""} We&apos;ll text {displayPhone(summary.contact.phone)} at every step.
-            </p>
+            {verify?.needed ? (
+              <p className="p mt-1">
+                Confirm it&apos;s you below and we&apos;ll send your {orders.length > 1 ? "orders to the farms" : "order to the farm"}.
+                Nothing to pay yet.
+              </p>
+            ) : (
+              <p className="p mt-1">
+                We&apos;ve sent your {orders.length > 1 ? "orders to the farms" : "order to the farm"}.
+                {unpaid ? " Nothing to pay yet." : ""} We&apos;ll text {displayPhone(summary.contact.phone)} at every step.
+              </p>
+            )}
           </div>
         </section>
+        {verify?.needed ? <ConfirmContact checkoutId={checkoutId} status={verify} /> : null}
         {billReady ? (
           <section className="mt-6 flex flex-wrap items-center gap-4 rounded-[20px] bg-pend-bg px-6 py-5 m:gap-3 m:rounded-[18px] m:px-4 m:py-3.5">
             <Receipt aria-hidden className="size-6 flex-none text-pend" strokeWidth={1.75} />

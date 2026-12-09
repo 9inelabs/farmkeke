@@ -111,6 +111,7 @@ export const OUTCOME: Record<string, string> = {
 };
 
 export const ORDER_STATUS: Record<string, [string, string]> = {
+  awaiting_verification: ["b-grey", "Guest hasn't confirmed (farm can't see it)"],
   awaiting_payment: ["b-grey", "Awaiting payment"],
   placed: ["b-pend", "Waiting for the farm (not paid)"],
   paid: ["b-pend", "Waiting for the farm"],
@@ -176,6 +177,7 @@ export const RIDER_REVIEW: Record<string, [string, string]> = {
 /** "rider_assigned" → "Rider assigned" for order timeline events. */
 export const eventLabel = (kind: string) => {
   const map: Record<string, string> = {
+    awaiting_verification: "Placed, waiting for the guest to confirm their contact",
     placed: "Placed (not paid yet)",
     paid: "Paid",
     delivery_priced: "Delivery priced",

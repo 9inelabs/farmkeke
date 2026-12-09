@@ -425,6 +425,35 @@ export function passwordResetEmail(to: string, link: string): Email {
   };
 }
 
+/** Audit SEC-06: the code a guest enters to send their delivery order to the farm. */
+export function orderCodeEmail(to: string, code: string, reference: string): Email {
+  const reason = "You're getting this email because this address was given for a Farmkeke order.";
+  const body = [
+    H1("Confirm your order"),
+    P(`Enter this code in Farmkeke to send order <strong>${esc(reference)}</strong> to the farm:`),
+    `<p style="margin:0 0 20px;font-size:30px;line-height:36px;font-weight:700;letter-spacing:6px;color:#1E3B16;">${esc(code)}</p>`,
+    NOTE("The code works for <strong>10 minutes</strong>. Don't share it with anyone."),
+    SMALL("Didn't place an order? You can ignore this email. Nothing is sent to a farm without the code."),
+  ].join("\n");
+  const text = plain({
+    lines: [
+      "Confirm your order",
+      "",
+      `Enter this code in Farmkeke to send order ${reference} to the farm: ${code}`,
+      "The code works for 10 minutes. Don't share it with anyone.",
+    ],
+    cta: { label: "Farmkeke", url: siteUrl() },
+    extra: ["Didn't place an order? You can ignore this email. Nothing is sent to a farm without the code."],
+    reason,
+  });
+  return {
+    to,
+    subject: `Your Farmkeke code: ${code}`,
+    html: page({ preheader: "The code works for 10 minutes.", body, reason }),
+    text,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 3. Order confirmation (after payment). One email per checkout.
 // ---------------------------------------------------------------------------

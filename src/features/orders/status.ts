@@ -9,6 +9,7 @@ export type Tone = BadgeTone;
 
 /** Rank on the happy path; used to mark timeline steps done. */
 export const RANK: Record<string, number> = {
+  awaiting_verification: 0,
   awaiting_payment: 0,
   placed: 1,
   paid: 1,
@@ -29,6 +30,9 @@ export const ENDED = ["declined", "expired", "cancelled"];
 
 export function badge(status: string, fulfilment: "delivery" | "pickup", paid = true): { label: string; tone: Tone } {
   switch (status) {
+    // A guest's delivery order before they confirm their phone or email (SEC-06)
+    case "awaiting_verification":
+      return { label: "Confirm to send", tone: "pending" };
     case "awaiting_payment":
       return { label: "Awaiting payment", tone: "pending" };
     case "placed":

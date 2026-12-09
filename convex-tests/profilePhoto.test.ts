@@ -34,7 +34,7 @@ async function seed(t: T) {
       return { id, sessionId };
     };
     const admin = await user({ name: "Sam Admin", email: "sam@example.com", staffRole: "super_admin" });
-    const guest = await user({ isAnonymous: true });
+    const guest = await user({ isAnonymous: true, contactVerifiedAt: 1 });
     const account = await user({ name: "Ada Obi", email: "ada@example.com" });
     const other = await user({ name: "Bayo", email: "bayo@example.com" });
     const farmerA = await user({ name: "Farmer A", email: "a@example.com", phone: "+2348030000001" });

@@ -10,6 +10,7 @@ import schema from "../convex/schema";
 import { modules } from "./modules";
 import { billDelivery, deliver, paidOrder, placeDelivery } from "./orderFlow";
 import { grantStaff } from "./staff";
+import { codeHash } from "../convex/lib/codeHash";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -34,7 +35,7 @@ async function seed(t: T) {
       if (typeof fields.staffRole === "string") await grantStaff(ctx, { id, sessionId }, fields.staffRole);
       return { id, sessionId };
     };
-    const guest = await user({ isAnonymous: true });
+    const guest = await user({ isAnonymous: true, contactVerifiedAt: 1 });
     const account = await user({ name: "Ada Obi", email: "ada@example.com" });
     const attacker = await user({ name: "Mallory", email: "mallory@example.com" });
     const farmerA = await user({ name: "Farmer A", email: "a@example.com", phone: "+2348030000001" });
@@ -436,6 +437,55 @@ test("a farmer can delete their account with their PIN; the farm pauses, then cl
   await expect(
     as(t, s.admin).mutation(api.admin.farmers.setSuspended, { farmId: s.farmA, suspended: false, reason: "Mistake" }),
   ).rejects.toThrow(/FARM_CLOSED/);
+});
+
+test("a new guest's delivery order reaches the farm only after a confirmed code; unconfirmed ones expire (SEC-06)", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const newGuest = async () =>
+    await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { isAnonymous: true });
+      const sessionId = await ctx.db.insert("authSessions", { userId: id, expirationTime: Date.now() + 1e10 });
+      return { id, sessionId };
+    });
+  const guest = await newGuest();
+  const farmAlerts = () =>
+    t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n: any) => n.kind === "order_new").length);
+
+  const placed: any = await placeDelivery(t, s, guest);
+  expect(placed.needsVerification).toBe(true);
+  const orderId = placed.orders[0].orderId;
+  expect((await t.run(async (ctx) => (await ctx.db.get(orderId))!)).status).toBe("awaiting_verification");
+  // The farm sees nothing and can't act on it
+  expect(await farmAlerts()).toBe(0);
+  await expect(as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId })).rejects.toThrow();
+  expect(await as(t, guest).query(api.guestVerify.status, { checkoutId: placed.checkoutId })).toMatchObject({ needed: true });
+  // Someone else can't see or confirm it
+  expect(await as(t, s.attacker).query(api.guestVerify.status, { checkoutId: placed.checkoutId })).toBeNull();
+  await expect(as(t, s.attacker).mutation(api.guestVerify.confirm, { checkoutId: placed.checkoutId, code: "123456" })).rejects.toThrow(/NOT_FOUND/);
+
+  // A code (the action would text or email it), a wrong try, then the right one
+  const key = `checkout:${placed.checkoutId}`;
+  await as(t, guest).mutation(internal.guestVerify.issue, { checkoutId: placed.checkoutId, codeHash: await codeHash("123456", key), by: "sms" });
+  await expect(as(t, guest).mutation(api.guestVerify.confirm, { checkoutId: placed.checkoutId, code: "000000" })).rejects.toThrow(/INVALID_CODE/);
+  expect(await as(t, guest).mutation(api.guestVerify.confirm, { checkoutId: placed.checkoutId, code: "123456" })).toEqual({ sent: 1 });
+  const sent = await t.run(async (ctx) => (await ctx.db.get(orderId))!);
+  expect(sent.status).toBe("placed");
+  expect(sent.respondBy).toBeTypeOf("number");
+  expect(await farmAlerts()).toBe(1);
+  // The same guest's next delivery order goes straight to the farm
+  const again: any = await placeDelivery(t, s, guest);
+  expect(again.needsVerification).toBe(false);
+  expect(await farmAlerts()).toBe(2);
+
+  // Another guest never confirms: after a day the order expires and the stock
+  // goes back (the farm's two unanswered orders expire then too, so all 50 are back)
+  const idle: any = await placeDelivery(t, s, await newGuest());
+  vi.setSystemTime(Date.now() + 25 * 3_600_000);
+  await t.mutation(internal.orders.system.expireUnanswered, {});
+  expect((await t.run(async (ctx) => (await ctx.db.get(idle.orders[0].orderId))!)).status).toBe("expired");
+  expect(await t.run(async (ctx) => (await ctx.db.get(s.tomatoes))!.units[0]!.stock)).toBe(50);
+  expect(await farmAlerts()).toBe(2);
 });
 
 test("dashboard order counts: counters after the backfill, kept exact as orders move (ADM-01)", async () => {

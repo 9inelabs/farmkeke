@@ -3456,6 +3456,10 @@
               "value": [
                 {
                   "type": "literal",
+                  "value": "awaiting_verification"
+                },
+                {
+                  "type": "literal",
                   "value": "awaiting_payment"
                 },
                 {
