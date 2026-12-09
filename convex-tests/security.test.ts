@@ -438,6 +438,17 @@ test("a farmer can delete their account with their PIN; the farm pauses, then cl
   ).rejects.toThrow(/FARM_CLOSED/);
 });
 
+test("old rate-limit rows are pruned; current ones stay (SEC-10)", async () => {
+  const t = convexTest(schema, modules);
+  await t.run(async (ctx) => {
+    await ctx.db.insert("paymentRateLimits", { key: "old", windowStart: Date.now() - 3 * 24 * 3_600_000, count: 3 });
+    await ctx.db.insert("paymentRateLimits", { key: "now", windowStart: Date.now(), count: 1 });
+  });
+  expect(await t.mutation(internal.maintenance.pruneRateLimits, {})).toEqual({ deleted: 1 });
+  const left = await t.run(async (ctx) => (await ctx.db.query("paymentRateLimits").collect()).map((r) => r.key));
+  expect(left).toEqual(["now"]);
+});
+
 test("sign-up codes: limits per session and per install, and staff hear about a spike (SEC-05)", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);

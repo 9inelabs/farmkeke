@@ -19,6 +19,7 @@ crons.interval("resend stuck refunds", { minutes: 10 }, internal.payments.proces
 
 // Old message-email and low-stock throttle rows
 crons.interval("prune notification throttles", { hours: 24 }, internal.notifications.store.pruneThrottles, {});
+crons.interval("prune old rate limits", { hours: 24 }, internal.maintenance.pruneRateLimits, {});
 
 // Account deletions that were waiting for orders to finish (M-95)
 crons.interval("finish waiting account deletions", { hours: 1 }, internal.accountsInternal.finishWaitingDeletions, {});

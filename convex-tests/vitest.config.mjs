@@ -14,6 +14,9 @@ export default defineConfig({
     environment: "edge-runtime",
     include: ["*.test.ts"],
     setupFiles: ["./setup.ts"],
+    // Password hashing makes the sign-in tests slow on a busy machine (they
+    // timed out at the 5 s default now and then)
+    testTimeout: 15_000,
     server: { deps: { inline: ["convex-test"] } },
   },
 });

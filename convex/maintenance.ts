@@ -34,6 +34,24 @@ export const clearTable = internalMutation({
   },
 });
 
+// Every rate-limit window is an hour or less, so a row untouched for 2 days is spent
+const RATE_LIMIT_KEEP_MS = 2 * 24 * 3_600_000;
+
+/** Cron (daily, audit SEC-10): deletes rate-limit rows whose window ended long ago. */
+export const pruneRateLimits = internalMutation({
+  args: {},
+  returns: v.object({ deleted: v.number() }),
+  handler: async (ctx) => {
+    const old = await ctx.db
+      .query("paymentRateLimits")
+      .withIndex("by_windowStart", (q) => q.lt("windowStart", Date.now() - RATE_LIMIT_KEEP_MS))
+      .take(500);
+    for (const row of old) await ctx.db.delete("paymentRateLimits", row._id);
+    if (old.length === 500) await ctx.scheduler.runAfter(0, internal.maintenance.pruneRateLimits, {});
+    return { deleted: old.length };
+  },
+});
+
 /**
  * Audit PERF-01: works out every farm's lifetime money totals from its ledger
  * once (farms with entries from before the totals were kept). Run once after

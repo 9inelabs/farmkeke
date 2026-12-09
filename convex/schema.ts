@@ -976,7 +976,10 @@ export default defineSchema({
     key: v.string(),
     windowStart: v.number(),
     count: v.number(),
-  }).index("by_key", ["key"]),
+  })
+    .index("by_key", ["key"])
+    // Audit SEC-10: old rows are pruned daily (maintenance.pruneRateLimits)
+    .index("by_windowStart", ["windowStart"]),
 
   // Paystack events we couldn't match to an attempt (A-65).
   unmatchedPaymentEvents: defineTable({
