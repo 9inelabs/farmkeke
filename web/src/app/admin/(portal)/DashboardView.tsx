@@ -42,7 +42,11 @@ type Stats = {
   pipeline: { waitingForFarms: number; inProgress: number; onTheRoad: number };
   catalog: { activeFarms: number; liveProducts: number };
   capped: boolean;
+  // Figures that hit their read limit: shown as "N+" (audit ADM-01). Missing on an older backend.
+  atLeast?: { newAccounts: boolean; pipeline: boolean; activeFarms: boolean; liveProducts: boolean };
 };
+
+const atLeast = (n: number, more: boolean | undefined) => `${n.toLocaleString("en-NG")}${more ? "+" : ""}`;
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -119,11 +123,17 @@ export function DashboardView() {
               href={me.can("orders.view") ? adminRoutes.orders : undefined}
               icon={ShoppingBag}
             />
-            <StatCard label="New accounts" value={String(stats.today.newAccounts)} foot="Signed up today" icon={UserPlus} href={me.can("customers.view") ? adminRoutes.customers : undefined} />
+            <StatCard
+              label="New accounts"
+              value={atLeast(stats.today.newAccounts, stats.atLeast?.newAccounts)}
+              foot={stats.atLeast?.newAccounts ? "Signed up today (from the first 1,000 sign-ups)" : "Signed up today"}
+              icon={UserPlus}
+              href={me.can("customers.view") ? adminRoutes.customers : undefined}
+            />
             <StatCard
               label="Live catalogue"
-              value={String(stats.catalog.liveProducts)}
-              foot={`products from ${stats.catalog.activeFarms} active ${stats.catalog.activeFarms === 1 ? "farm" : "farms"}`}
+              value={atLeast(stats.catalog.liveProducts, stats.atLeast?.liveProducts)}
+              foot={`products from ${atLeast(stats.catalog.activeFarms, stats.atLeast?.activeFarms)} active ${stats.catalog.activeFarms === 1 ? "farm" : "farms"}`}
               icon={Package}
               href={me.can("listings.view") ? adminRoutes.products : undefined}
             />
@@ -132,7 +142,7 @@ export function DashboardView() {
           {/* Week, right now, queues */}
           <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 max-[1100px]:grid-cols-2 m:grid-cols-1">
             <WeekCard week={stats.week} capped={stats.capped} />
-            <PipelineCard pipeline={stats.pipeline} canDispatch={me.can("dispatch.manage") || me.can("orders.view")} />
+            <PipelineCard pipeline={stats.pipeline} more={stats.atLeast?.pipeline} canDispatch={me.can("dispatch.manage") || me.can("orders.view")} />
             <QueueCard queues={queues} waiting={waiting} className="row-span-2 max-[1100px]:row-span-1" />
             <MixCard delivery={stats.today.delivery} pickup={stats.today.pickup} />
             <ClockCard alerts={alerts} />
@@ -308,7 +318,7 @@ function WeekCard({ week, capped }: { week: Stats["week"]; capped: boolean }) {
   );
 }
 
-function PipelineCard({ pipeline, canDispatch }: { pipeline: Stats["pipeline"]; canDispatch: boolean }) {
+function PipelineCard({ pipeline, more, canDispatch }: { pipeline: Stats["pipeline"]; more?: boolean; canDispatch: boolean }) {
   const rows = [
     { label: "Waiting for farms", note: "Not accepted yet", value: pipeline.waitingForFarms, icon: Clock3, bar: "bg-[#E6A23C]" },
     { label: "Being prepared", note: "Accepted by the farm", value: pipeline.inProgress, icon: ChefHat, bar: "bg-[#A9D654]" },
@@ -317,7 +327,7 @@ function PipelineCard({ pipeline, canDispatch }: { pipeline: Stats["pipeline"]; 
   const total = rows.reduce((n, r) => n + r.value, 0);
   return (
     <Card className="flex flex-col">
-      <CardTitle title="Orders right now" action={<span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-bold text-forest">{total} open</span>} />
+      <CardTitle title="Orders right now" action={<span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-bold text-forest">{atLeast(total, more)} open</span>} />
       <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
         {rows.map((r) => (
           <li key={r.label}>
@@ -329,7 +339,7 @@ function PipelineCard({ pipeline, canDispatch }: { pipeline: Stats["pipeline"]; 
                 <span className="block text-[13px] leading-[18px] font-semibold text-ink">{r.label}</span>
                 <span className="block text-[11.5px] leading-4 text-subtle">{r.note}</span>
               </span>
-              <span className="font-display text-[18px] font-extrabold text-ink">{r.value}</span>
+              <span className="font-display text-[18px] font-extrabold text-ink">{atLeast(r.value, more)}</span>
             </div>
             <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sunk">
               <span className={`block h-full rounded-full ${r.bar}`} style={{ width: `${total === 0 ? 0 : Math.max(4, (r.value / total) * 100)}%` }} />

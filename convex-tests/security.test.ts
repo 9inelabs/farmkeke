@@ -438,6 +438,27 @@ test("a farmer can delete their account with their PIN; the farm pauses, then cl
   ).rejects.toThrow(/FARM_CLOSED/);
 });
 
+test("dashboard order counts: counters after the backfill, kept exact as orders move (ADM-01)", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const staff = as(t, s.admin);
+  const dayStart = Date.now() - 3_600_000;
+  const first = await placeDelivery(t, s, s.account);
+  // Before the backfill: read from the orders
+  expect((await staff.query(api.admin.dashboard.stats, { dayStart })).pipeline.waitingForFarms).toBe(1);
+  // Each run counts one status and schedules the next (run directly here, so
+  // the orders' 24-hour expiry timers don't fire too)
+  for (let index = 0; index <= 9; index++) await t.mutation(internal.maintenance.backfillOrderCounts, { index });
+  expect((await staff.query(api.admin.dashboard.stats, { dayStart })).pipeline.waitingForFarms).toBe(1);
+  // A new order and a decline move the counters
+  await placeDelivery(t, s, s.attacker);
+  expect((await staff.query(api.admin.dashboard.stats, { dayStart })).pipeline.waitingForFarms).toBe(2);
+  await as(t, s.farmerA).mutation(api.orders.farmer.decline, { orderId: first.orders[0].orderId, reason: "out_of_stock" });
+  const after = await staff.query(api.admin.dashboard.stats, { dayStart });
+  expect(after.pipeline).toEqual({ waitingForFarms: 1, inProgress: 0, onTheRoad: 0 });
+  expect(after.atLeast).toEqual({ newAccounts: false, pipeline: false, activeFarms: false, liveProducts: false });
+});
+
 test("old rate-limit rows are pruned; current ones stay (SEC-10)", async () => {
   const t = convexTest(schema, modules);
   await t.run(async (ctx) => {

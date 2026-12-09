@@ -5,6 +5,8 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { applyEntry, EMPTY_TOTALS } from "./lib/ledgerTotals";
+import { ORDER_COUNTS_READY, setOrderCount } from "./lib/orderCounts";
+import type { OrderStatus } from "./lib/orders";
 
 // Only order/payment/notification test data can be cleared. Users, farms,
 // listings, areas, categories and settings are never in this list.
@@ -31,6 +33,37 @@ export const clearTable = internalMutation({
     const more = batch.length === 200;
     if (more) await ctx.scheduler.runAfter(0, internal.maintenance.clearTable, { table });
     return { deleted: batch.length, more };
+  },
+});
+
+// Statuses the dashboard's pipeline shows (still in progress)
+const PIPELINE: OrderStatus[] = [
+  "placed", "paid", "accepted", "preparing", "ready_for_rider", "out_for_delivery", "with_rider", "at_pickup_point", "ready_for_collection",
+];
+
+/**
+ * Audit ADM-01: counts the orders in each in-progress status once, so the
+ * dashboard can read counters (lib/orderCounts) instead of the orders. Run
+ * once after deploying, on each deployment (and again after clearing orders):
+ *   npx convex run maintenance:backfillOrderCounts
+ * Goes one status per run and schedules itself for the next.
+ */
+export const backfillOrderCounts = internalMutation({
+  args: { index: v.optional(v.number()) },
+  returns: v.object({ status: v.union(v.string(), v.null()), count: v.number() }),
+  handler: async (ctx, args) => {
+    const i = args.index ?? 0;
+    if (i >= PIPELINE.length) {
+      const ready = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", ORDER_COUNTS_READY)).unique();
+      if (ready === null) await ctx.db.insert("counters", { name: ORDER_COUNTS_READY, value: 1 });
+      return { status: null, count: 0 };
+    }
+    const status = PIPELINE[i]!;
+    let count = 0;
+    for await (const _ of ctx.db.query("orders").withIndex("by_status", (q) => q.eq("status", status))) count++;
+    await setOrderCount(ctx, status, count);
+    await ctx.scheduler.runAfter(0, internal.maintenance.backfillOrderCounts, { index: i + 1 });
+    return { status, count };
   },
 });
 

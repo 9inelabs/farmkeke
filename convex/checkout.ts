@@ -23,6 +23,7 @@ import {
 } from "./lib/orders";
 import { MAX_OPEN_BILLS } from "./lib/bill";
 import { notifyConsumer, notifyFarm, smsSending } from "./lib/notify";
+import { orderStatusChanged } from "./lib/orderCounts";
 import { looksLikeEmail, normalizeNigerianPhone } from "./lib/phone";
 import { hitLimit } from "./lib/rateLimit";
 import { getRules, HOUR } from "./lib/settings";
@@ -485,6 +486,7 @@ export const place = mutation({
         contact,
         respondBy,
       });
+      await orderStatusChanged(ctx, null, "placed");
       await logOrderEvent(ctx, orderId, "placed", actor);
       const expiryJobId = await ctx.scheduler.runAt(respondBy, internal.orders.system.expireOne, { orderId });
       await ctx.db.patch("orders", orderId, { expiryJobId });

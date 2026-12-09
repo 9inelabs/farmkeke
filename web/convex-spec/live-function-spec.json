@@ -9244,6 +9244,92 @@
       "returns": null
     },
     {
+      "identifier": "maintenance.js:backfillLedgerTotals",
+      "functionType": "Mutation",
+      "visibility": {
+        "kind": "internal"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "cursor": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "farms": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "more": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "maintenance.js:backfillOrderCounts",
+      "functionType": "Mutation",
+      "visibility": {
+        "kind": "internal"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "index": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "status": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "count": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "identifier": "maintenance.js:clearTable",
       "functionType": "Mutation",
       "visibility": {
@@ -9314,6 +9400,28 @@
           "more": {
             "fieldType": {
               "type": "boolean"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "maintenance.js:pruneRateLimits",
+      "functionType": "Mutation",
+      "visibility": {
+        "kind": "internal"
+      },
+      "args": {
+        "type": "object",
+        "value": {}
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "deleted": {
+            "fieldType": {
+              "type": "number"
             },
             "optional": false
           }

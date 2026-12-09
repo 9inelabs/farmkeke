@@ -9,6 +9,7 @@ import type { actorKind, orderStatus } from "../schema";
 import { nextCounter } from "./counters";
 import { claimSlot, naira, notify, notifyConsumer, notifyFarm } from "./notify";
 import { ledgerTotalsChanged } from "./ledgerTotals";
+import { orderStatusChanged } from "./orderCounts";
 import { noteStockChange } from "./restock";
 import { commissionOn, DAY, getRules, HOUR } from "./settings";
 import { ordersPaidBy, planSplit, type SplitPart } from "./split";
@@ -73,6 +74,7 @@ export async function transition(
     throw new ConvexError({ code: "WRONG_STATUS", status: order.status });
   }
   await ctx.db.patch("orders", order._id, { ...patch, status: to });
+  await orderStatusChanged(ctx, order.status, to);
   await logOrderEvent(ctx, order._id, to, actor, note);
   return { ...order, ...patch, status: to };
 }
