@@ -6,6 +6,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalAction, internalMutation, query, type MutationCtx } from "../_generated/server";
 import { getViewer } from "../lib/auth";
+import { setLedgerStatus } from "../lib/ledgerTotals";
 import { naira, notifyConsumer } from "../lib/notify";
 import { paymentsLive, paystack } from "../lib/paystack";
 
@@ -126,7 +127,7 @@ async function settle(ctx: MutationCtx, refund: Doc<"refunds">, status: "process
     .query("ledgerEntries")
     .withIndex("by_refundId", (q) => q.eq("refundId", refund._id))
     .take(5);
-  for (const e of entries) await ctx.db.patch("ledgerEntries", e._id, { status: status === "processed" ? "done" : "failed" });
+  for (const e of entries) await setLedgerStatus(ctx, e, status === "processed" ? "done" : "failed");
   if (status === "processed") {
     const order = await ctx.db.get("orders", refund.orderId);
     if (order !== null) {

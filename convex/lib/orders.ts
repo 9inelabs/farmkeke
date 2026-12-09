@@ -8,6 +8,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { actorKind, orderStatus } from "../schema";
 import { nextCounter } from "./counters";
 import { claimSlot, naira, notify, notifyConsumer, notifyFarm } from "./notify";
+import { ledgerTotalsChanged } from "./ledgerTotals";
 import { noteStockChange } from "./restock";
 import { commissionOn, DAY, getRules, HOUR } from "./settings";
 import { ordersPaidBy, planSplit, type SplitPart } from "./split";
@@ -149,12 +150,16 @@ export async function ledger(
   entry: Pick<Doc<"ledgerEntries">, "kind" | "amountKobo" | "status"> &
     Partial<Pick<Doc<"ledgerEntries">, "note" | "refundId" | "payoutId" | "simulated" | "actorId">>,
 ) {
-  return await ctx.db.insert("ledgerEntries", {
+  const id = await ctx.db.insert("ledgerEntries", {
     orderId: order._id,
     checkoutId: order.checkoutId,
     farmId: order.farmId,
     ...entry,
   });
+  // The farm's lifetime totals move with every entry (audit PERF-01)
+  const saved = await ctx.db.get("ledgerEntries", id);
+  if (saved !== null) await ledgerTotalsChanged(ctx, order.farmId, null, saved);
+  return id;
 }
 
 export const orderNumber = async (ctx: MutationCtx) => `FK-${await nextCounter(ctx, "order", 10001)}`;

@@ -7,6 +7,7 @@ import { paginationOptsValidator } from "convex/server";
 import type { Doc } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import { getViewer } from "./lib/auth";
+import { applyEntry, EMPTY_TOTALS } from "./lib/ledgerTotals";
 import { paymentsLive } from "./lib/paystack";
 import { getRules } from "./lib/settings";
 
@@ -36,26 +37,23 @@ export const summary = query({
     if (farm === null) return null;
     const rules = await getRules(ctx);
 
-    let earnedKobo = 0;
-    let commissionKobo = 0;
-    let recoveredKobo = 0;
-    let paidOrders = 0;
-    let lastPaid: { amountKobo: number; at: number } | null = null;
-    const entries = await ctx.db
-      .query("ledgerEntries")
-      .withIndex("by_farmId", (q) => q.eq("farmId", farm._id))
-      .order("desc")
-      .take(2000);
-    for (const e of entries) {
-      if (e.status !== "done") continue;
-      if (e.kind === "farm_share") {
-        earnedKobo += e.amountKobo;
-        paidOrders++;
-        if (lastPaid === null) lastPaid = { amountKobo: e.amountKobo, at: e._creationTime };
-      }
-      if (e.kind === "commission") commissionKobo += e.amountKobo;
-      if (e.kind === "debt_recovered") recoveredKobo += e.amountKobo;
+    // Lifetime totals kept on the farm (audit PERF-01); until a farm's are
+    // complete (backfill not run yet), add up its latest ledger entries
+    let totals = farm.ledgerTotals?.complete ? farm.ledgerTotals : null;
+    if (totals === null) {
+      totals = EMPTY_TOTALS;
+      const entries = await ctx.db
+        .query("ledgerEntries")
+        .withIndex("by_farmId", (q) => q.eq("farmId", farm._id))
+        .order("desc")
+        .take(2000);
+      for (const e of entries) totals = applyEntry(totals, e, 1);
     }
+    const { earnedKobo, commissionKobo, recoveredKobo, paidOrders } = totals;
+    const lastPaid =
+      totals.lastPaidKobo !== undefined && totals.lastPaidAt !== undefined
+        ? { amountKobo: totals.lastPaidKobo, at: totals.lastPaidAt }
+        : null;
 
     const owed = farm.owedKobo ?? 0;
     return {

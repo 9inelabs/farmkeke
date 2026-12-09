@@ -10,6 +10,7 @@ import { action, internalQuery, mutation, query, type QueryCtx } from "../_gener
 import { writeAudit } from "../lib/audit";
 import { requireStaff } from "../lib/auth";
 import { BANKS } from "../lib/banks";
+import { setLedgerStatus } from "../lib/ledgerTotals";
 import { paymentsLive, paystack } from "../lib/paystack";
 import { refundStatus } from "../schema";
 
@@ -220,7 +221,7 @@ export const retryRefund = mutation({
       .query("ledgerEntries")
       .withIndex("by_refundId", (q) => q.eq("refundId", refund._id))
       .take(5);
-    for (const e of entries) await ctx.db.patch("ledgerEntries", e._id, { status: "pending" });
+    for (const e of entries) await setLedgerStatus(ctx, e, "pending");
     await ctx.scheduler.runAfter(0, internal.payments.refunds.send, { refundId: refund._id });
   },
 });

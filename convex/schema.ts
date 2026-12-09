@@ -509,6 +509,20 @@ export default defineSchema({
     // taken from its share of its next orders. Negative: Farmkeke owes the
     // farm (a recovery that overshot), added to its next share.
     owedKobo: v.optional(v.number()),
+    // Lifetime money totals from the farm's "done" ledger entries (audit
+    // PERF-01, lib/ledgerTotals.ts). complete: false until they cover every
+    // entry (maintenance.backfillLedgerTotals).
+    ledgerTotals: v.optional(
+      v.object({
+        earnedKobo: v.number(),
+        commissionKobo: v.number(),
+        recoveredKobo: v.number(),
+        paidOrders: v.number(),
+        lastPaidKobo: v.optional(v.number()),
+        lastPaidAt: v.optional(v.number()),
+        complete: v.boolean(),
+      }),
+    ),
     // F-14 setup checklist
     profileConfirmedAt: v.optional(v.number()),
     collectionConfirmedAt: v.optional(v.number()),

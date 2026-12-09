@@ -236,6 +236,17 @@ test("farmer earnings: shares paid, the fee, refunds owed and paid back; the das
   expect(view.money).toMatchObject({ productKobo: 450000, feeKobo: 22500, recoveredKobo: 0, netKobo: 427500, final: true });
   // Another farm sees none of it
   expect(await as(t, s.farmerB).query(api.earnings.summary, {})).toMatchObject({ earnedKobo: 0, paidOrders: 0 });
+
+  // Audit PERF-01: the totals kept on the farm match a full recount of the ledger
+  const kept = (await t.run(async (ctx) => (await ctx.db.get(s.farmA))!.ledgerTotals))!;
+  expect(kept).toMatchObject({ earnedKobo: 855000, paidOrders: 3, commissionKobo: 67500, recoveredKobo: 427500, complete: true });
+  expect(kept.lastPaidAt).toBe(summary.lastPaid?.at);
+  // The backfill recomputes the same totals, and fills them in for a farm that had none
+  await t.run(async (ctx) => ctx.db.patch(s.farmA, { ledgerTotals: undefined }));
+  expect((await farmer.query(api.earnings.summary, {}))!).toMatchObject({ earnedKobo: 855000, paidOrders: 3 });
+  await t.mutation(internal.maintenance.backfillLedgerTotals, {});
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect((await t.run(async (ctx) => (await ctx.db.get(s.farmA))!.ledgerTotals))).toMatchObject({ ...kept });
 });
 
 test("a farm's order cancelled after the bill went out: the bill is re-totalled; with nothing left it closes", async () => {

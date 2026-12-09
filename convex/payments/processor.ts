@@ -4,6 +4,7 @@
 // Paystack split, so there are no payouts to send.)
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
+import { setLedgerStatus } from "../lib/ledgerTotals";
 
 const STUCK_MS = 15 * 60_000;
 
@@ -34,7 +35,7 @@ export const run = internalMutation({
         .query("ledgerEntries")
         .withIndex("by_refundId", (q) => q.eq("refundId", r._id))
         .take(5);
-      for (const e of entries) await ctx.db.patch("ledgerEntries", e._id, { status: "failed" });
+      for (const e of entries) await setLedgerStatus(ctx, e, "failed");
     }
 
     return { resent };
