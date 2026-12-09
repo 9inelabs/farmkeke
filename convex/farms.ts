@@ -97,7 +97,15 @@ export const updateFulfilment = mutation({
 export const updateAvailability = mutation({
   args: { openDays: v.array(v.number()), holidayMode: v.boolean() },
   handler: async (ctx, args) => {
-    const { farm } = await requireFarmer(ctx);
+    const { user, farm } = await requireFarmer(ctx);
+    // A farmer waiting for their account to be deleted can't reopen the farm (audit STORE-01)
+    if (!args.holidayMode && farm.holidayMode) {
+      const deleting = await ctx.db
+        .query("accountDeletions")
+        .withIndex("by_userId", (q) => q.eq("userId", user._id))
+        .take(10);
+      if (deleting.some((d) => d.status === "waiting_for_orders")) throw new ConvexError({ code: "ACCOUNT_DELETING" });
+    }
     const days = [...new Set(args.openDays)].sort();
     if (days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) throw new ConvexError({ code: "INVALID_DAYS" });
     await ctx.db.patch("farms", farm._id, { openDays: days, holidayMode: args.holidayMode });

@@ -1,9 +1,23 @@
 // Admin stand-in for the app status switches behind M-S4 Update required and
 // M-S5 Maintenance.
 import { v } from "convex/values";
-import { mutation } from "../_generated/server";
+import { mutation, query } from "../_generated/server";
 import { writeAudit } from "../lib/audit";
 import { requireStaff } from "../lib/auth";
+import { paymentsHealth } from "../lib/paystack";
+
+/**
+ * Whether real payments can be taken (audit SEC-04). keyMode "missing" means
+ * shoppers can't pay at all; "test" means test cards pass, so no real money
+ * moves; testStep means the free "Pay (test)" button is showing.
+ */
+export const payments = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireStaff(ctx, null);
+    return paymentsHealth();
+  },
+});
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 

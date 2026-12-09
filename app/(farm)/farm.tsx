@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bank, Basket, Bell, Book, Calendar, ChevronRight, Document, DocumentCheck, Headphone, Messages, Receipt, Shop, Sliders, Star, Truck, Wallet } from "@/components/icons";
+import { Bank, Basket, Bell, Book, Calendar, ChevronRight, Document, DocumentCheck, Headphone, Messages, Receipt, Shop, Sliders, Star, Trash, Truck, Wallet } from "@/components/icons";
 import { Stagger } from "@/components/motion/reveal";
 import { Avatar, Button, Skeleton, StatusBadge, Text } from "@/components/ui";
 import { Card, FarmHeader, LinkRow, Section } from "@/features/farm/ui";
@@ -89,6 +89,12 @@ export default function FarmTab() {
                 <LinkRow icon={Book} label="Guides" onPress={() => router.push("/farm-settings/help")} />
                 <LinkRow icon={Headphone} label="Contact support" onPress={() => router.push("/farm-settings/support")} />
                 <LinkRow icon={Document} label="Farmer terms" onPress={() => router.push("/farm-settings/terms")} last />
+              </Card>
+            </Section>
+
+            <Section title="Account">
+              <Card style={styles.flush}>
+                <LinkRow icon={Trash} label="Delete account" onPress={() => router.push({ pathname: "/settings/delete-account", params: { farm: "1" } })} last />
               </Card>
             </Section>
 

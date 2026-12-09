@@ -406,8 +406,22 @@ test("orders nobody confirms close 2 days after payment (delivery) or after the 
   expect((await get(delivery)).status).not.toBe("completed");
   expect((await get(pickup)).status).toBe("ready_for_collection");
 
-  // Two days on, both close
+  // Two days on, a delivery never sent out doesn't close: staff are alerted, once (audit X-01)
   await age(delivery, { paidAt: Date.now() - 49 * 3_600_000 });
+  await t.mutation(internal.orders.system.flagUnconfirmed, {});
+  await t.mutation(internal.orders.system.flagUnconfirmed, {});
+  const notSent = await get(delivery);
+  expect(notSent.status).toBe("accepted");
+  expect(notSent.unconfirmedFlaggedAt).toBeDefined();
+  const alerts = await t.run(async (ctx) =>
+    (await ctx.db.query("notifications").collect()).filter((n: any) => n.kind === "order_not_sent" && n.orderId === delivery),
+  );
+  expect(alerts.length).toBeGreaterThan(0);
+  expect(new Set(alerts.map((n: any) => n.userId)).size).toBe(alerts.length);
+
+  // Once it's out for delivery, both close
+  await age(delivery, {});
+  await t.run(async (ctx) => ctx.db.patch(delivery, { status: "out_for_delivery" } as any));
   await age(pickup, { collectBy: Date.now() - 49 * 3_600_000 });
   await t.mutation(internal.orders.system.flagUnconfirmed, {});
   for (const id of [delivery, pickup]) {

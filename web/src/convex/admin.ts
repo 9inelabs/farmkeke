@@ -141,6 +141,7 @@ export const admin = {
     retryRefund: makeFunctionReference<"mutation", { "reason": string; "refundId": Id<"refunds"> }, any>("admin/payments:retryRefund"),
   },
   platform: {
+    payments: makeFunctionReference<"query", Record<string, never>, any>("admin/platform:payments"),
     setAppStatus: makeFunctionReference<"mutation", { "minAppVersion"?: string; "latestAppVersion"?: string; "androidStoreUrl"?: string; "iosStoreUrl"?: string; "maintenanceActive"?: boolean; "maintenanceMessage"?: string; "maintenanceUntil"?: number; "reason": string }, any>("admin/platform:setAppStatus"),
   },
   riders: {

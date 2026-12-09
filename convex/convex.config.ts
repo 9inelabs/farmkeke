@@ -16,7 +16,7 @@ const app = defineApp({
     // Paystack (Phase 7). Payments are live when the secret key is set.
     PAYSTACK_SECRET_KEY: v.optional(v.string()),
     PAYSTACK_PUBLIC_KEY: v.optional(v.string()),
-    // "true" keeps the "Pay (test)" step on even with a key (test keys only)
+    // "true" turns on the "Pay (test)" step (dev and testing only; never set on production)
     PAYMENTS_TEST_STEP: v.optional(v.string()),
     // Where Paystack returns website shoppers, e.g. "https://farmkeke.com"
     WEBSITE_URL: v.optional(v.string()),

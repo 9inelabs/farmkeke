@@ -3826,6 +3826,18 @@
       "returns": null
     },
     {
+      "identifier": "admin/platform.js:payments",
+      "functionType": "Query",
+      "visibility": {
+        "kind": "public"
+      },
+      "args": {
+        "type": "object",
+        "value": {}
+      },
+      "returns": null
+    },
+    {
       "identifier": "admin/platform.js:setAppStatus",
       "functionType": "Mutation",
       "visibility": {

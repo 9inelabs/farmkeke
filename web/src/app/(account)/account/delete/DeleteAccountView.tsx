@@ -143,6 +143,19 @@ function Delete() {
         )}
       </section>
 
+      {/* Audit STORE-01: farmers sign in to the app with phone and PIN */}
+      <section aria-labelledby="farmer-title" className="card p-6 m:p-4">
+        <h2 id="farmer-title" className="m-0 text-base font-bold">
+          Selling on Farmkeke?
+        </h2>
+        <p className="p mt-2">
+          Farmers delete their account in the Farmkeke app: open the Farm tab, tap Delete account and confirm with your PIN. Your
+          farm stops taking orders straight away, finishes the orders it has, then closes. We keep its order and payment records
+          as the law requires. If you can&apos;t open the app, email support@farmkeke.com from the email or phone number on your
+          farm and we&apos;ll do it for you.
+        </p>
+      </section>
+
       <section aria-label="Confirm deletion" className="card p-6 m:p-4">
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           <SelectField

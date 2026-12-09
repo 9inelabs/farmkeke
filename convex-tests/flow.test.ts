@@ -433,6 +433,7 @@ test("decline before payment; refunds owed by the farm and recovered from its ne
   expect(await t.run(async (ctx) => (await ctx.db.get(s.yams))!.units[0].stock)).toBe(stockBefore + 1);
 
   process.env.PAYSTACK_SECRET_KEY = "sk_test_x";
+  delete process.env.PAYMENTS_TEST_STEP; // production: a key, and no test step
   const last = await guest.mutation(api.checkout.place, {
     items: [{ ...items[0], quantity: 1 }], fulfilment: "pickup", expectedTotalKobo: 300000, contact,
   });
@@ -442,6 +443,7 @@ test("decline before payment; refunds owed by the farm and recovered from its ne
 
 test("live Paystack path: split, start, signed webhook, refund", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  delete process.env.PAYMENTS_TEST_STEP; // production: a key, and no test step
   const calls: { url: string; body: any }[] = [];
   let txAmount = 0;
   vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
@@ -553,6 +555,7 @@ test("live Paystack path: split, start, signed webhook, refund", async () => {
 
 test("in-app Paystack: bill return link, checking while the page is open", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  delete process.env.PAYMENTS_TEST_STEP; // production: a key, and no test step
   const calls: { url: string; body: any }[] = [];
   let txAmount = 0;
   let txStatus = "abandoned";

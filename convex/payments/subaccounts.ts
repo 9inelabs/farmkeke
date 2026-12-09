@@ -93,6 +93,20 @@ export const sync = internalAction({
   },
 });
 
+/**
+ * A closed farm (its farmer deleted their account, audit STORE-01): Paystack
+ * stops paying shares to its subaccount. Nothing is sent without a key.
+ */
+export const deactivate = internalAction({
+  args: { code: v.string() },
+  handler: async (_ctx, args) => {
+    if (!paymentsLive()) return null;
+    const result = await paystack(`/subaccount/${encodeURIComponent(args.code)}`, { method: "PUT", body: { active: false } });
+    if (!result.ok) console.error("Couldn't switch off a closed farm's Paystack subaccount", args.code, result.message);
+    return null;
+  },
+});
+
 /** Cron: farms still without a working subaccount get another try. */
 export const syncMissing = internalMutation({
   args: {},

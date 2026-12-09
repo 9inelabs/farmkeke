@@ -7,8 +7,21 @@ const BASE = "https://api.paystack.co";
 /** Real payments are on when the secret key is set. */
 export const paymentsLive = () => !!env.PAYSTACK_SECRET_KEY;
 
-/** The "Pay (test)" step: no key yet, or switched on explicitly. */
-export const testStepOn = () => !env.PAYSTACK_SECRET_KEY || env.PAYMENTS_TEST_STEP === "true";
+/**
+ * The "Pay (test)" step, which marks a checkout paid without money moving.
+ * Opt-in only (audit SEC-04, 9 Dec 2026): it runs only when
+ * PAYMENTS_TEST_STEP is "true" (set on dev). A missing key never turns it on,
+ * so a production deployment without its key refuses payment instead of
+ * giving food away.
+ */
+export const testStepOn = () => env.PAYMENTS_TEST_STEP === "true";
+
+/** What staff see on Admin → Platform: whether real payments can be taken. */
+export function paymentsHealth() {
+  const key = env.PAYSTACK_SECRET_KEY?.trim() ?? "";
+  const keyMode: "missing" | "test" | "live" = key === "" ? "missing" : key.startsWith("sk_live_") ? "live" : "test";
+  return { keyMode, testStep: testStepOn() };
+}
 
 export const websiteUrl = () => (env.WEBSITE_URL ?? "https://farmkeke.com").replace(/\/+$/, "");
 

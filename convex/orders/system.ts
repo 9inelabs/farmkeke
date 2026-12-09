@@ -7,7 +7,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { checkBill, expireBill, remindBill } from "../lib/bill";
-import { notifyConsumer, notifyFarm } from "../lib/notify";
+import { notifyConsumer, notifyFarm, notifyStaff } from "../lib/notify";
 import { endWithFullRefund, SYSTEM, transition, type OrderStatus } from "../lib/orders";
 import { getRules, HOUR } from "../lib/settings";
 
@@ -143,6 +143,10 @@ export const flagUnconfirmed = internalMutation({
     // Nobody confirmed (owner, 22 Nov 2026): a paid delivery 2 days after
     // payment, or a farm pickup 2 days after its collect-by time, closes on
     // its own. The farm was paid when the shopper paid.
+    // Audit X-01 (9 Dec 2026): only a delivery that was sent out closes this
+    // way. One still waiting at the farm 2 days after payment was never
+    // dispatched, so staff are alerted (once) instead of it being marked
+    // delivered.
     const closeBefore = now - UNCONFIRMED_CLOSE_HOURS * HOUR;
     for (const status of UNDELIVERED) {
       const waiting = await ctx.db
@@ -151,8 +155,13 @@ export const flagUnconfirmed = internalMutation({
         .take(500);
       for (const order of waiting) {
         if (order.fulfilment !== "delivery" || order.paidAt === undefined || order.paidAt > closeBefore) continue;
-        await closeUnconfirmed(ctx, order, "delivered", now);
-        flagged++;
+        if (status === "out_for_delivery") {
+          await closeUnconfirmed(ctx, order, "delivered", now);
+          flagged++;
+        } else if (order.unconfirmedFlaggedAt === undefined) {
+          await flagNeverSent(ctx, order, now);
+          flagged++;
+        }
       }
     }
     for (const status of COLLECTING) {
@@ -189,6 +198,22 @@ export const flagUnconfirmed = internalMutation({
 export const UNCONFIRMED_CLOSE_HOURS = 48;
 // Paid delivery orders still waiting for someone to say they arrived
 const UNDELIVERED: OrderStatus[] = ["accepted", "preparing", "ready_for_rider", "out_for_delivery"];
+
+/** A paid delivery never sent out 2 days after payment: staff follow up (audit X-01). */
+async function flagNeverSent(ctx: MutationCtx, order: Doc<"orders">, now: number) {
+  await ctx.db.patch("orders", order._id, { unconfirmedFlaggedAt: now });
+  await notifyStaff(
+    ctx,
+    {
+      kind: "order_not_sent",
+      title: `Order ${order.number} was never sent out`,
+      body: "It was paid 2 days ago and still hasn't left the farm. Send it out, or cancel and refund it.",
+      href: `/admin/orders/${order._id}`,
+      orderId: order._id,
+    },
+    "dispatch.manage",
+  );
+}
 
 async function closeUnconfirmed(ctx: MutationCtx, order: Doc<"orders">, reached: "delivered" | "collected", now: number) {
   const done = await transition(ctx, order, reached, SYSTEM, { deliveredAt: now }, "Nobody confirmed it within 2 days");

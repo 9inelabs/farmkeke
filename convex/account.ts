@@ -6,6 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { action, mutation, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { PASSWORD_PROVIDER } from "./accountsInternal";
 import { requireAccount } from "./lib/auth";
+import { confirmItsYou } from "./lib/reauth";
 import { assertStrongPassword } from "./lib/passwordProvider";
 import { looksLikeEmail, normalizeNigerianPhone } from "./lib/phone";
 
@@ -126,6 +127,8 @@ export const changeEmail = action({
  * M-95 / W-49. Returns { status: "deleted" } when the account is gone, or
  * { status: "waiting_for_orders" } when orders are still in progress: the
  * account keeps working and is deleted once they end (accountsInternal).
+ * `password` is the account's password, or a farmer's 4-digit PIN (audit
+ * STORE-01: farmers sign in with phone and PIN and may have no email).
  */
 export const deleteAccount = action({
   args: {
@@ -134,7 +137,9 @@ export const deleteAccount = action({
     reason: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<{ status: "deleted" | "waiting_for_orders" }> => {
-    const user = await verifyCurrentPassword(ctx, args.password);
+    await confirmItsYou(ctx, args.password);
+    const user: Doc<"users"> | null = await ctx.runQuery(internal.accountsInternal.currentViewer, {});
+    if (user === null || user.isAnonymous) throw new ConvexError({ code: "NOT_SIGNED_IN" });
     if (user.staffRole !== undefined) throw new ConvexError({ code: "STAFF_ACCOUNT" });
     const reason = args.reason?.trim().slice(0, MAX_LEAVING_REASON) || undefined;
     const result: "completed" | "waiting_for_orders" = await ctx.runMutation(internal.accountsInternal.deleteUserData, {

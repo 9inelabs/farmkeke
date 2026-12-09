@@ -492,6 +492,10 @@ export default defineSchema({
     accountName: v.string(),
     status: v.union(v.literal("active"), v.literal("suspended")),
     suspendedReason: v.optional(v.string()),
+    // When the farmer deleted their account (audit STORE-01, 9 Dec 2026): the
+    // farm is suspended for good, kept only for order and money records, and
+    // can't be reactivated.
+    closedAt: v.optional(v.number()),
     // A-31: trusted farms' listings skip review (Phase 4)
     trusted: v.boolean(),
     // Paystack split (17 Nov 2026): the farm's Paystack subaccount, which

@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { getViewer } from "./lib/auth";
+import { farmVisibilityChanged } from "./lib/listingCounts";
 import { ENDED } from "./lib/orders";
 import { hitLimit } from "./lib/rateLimit";
 
@@ -109,13 +110,70 @@ export const replaceEmail = internalMutation({
   },
 });
 
-/** How many orders are still in progress; these block deletion. */
+// A farm's orders that still need finishing before its farmer's account can go
+const FARM_OPEN: Doc<"orders">["status"][] = [
+  "placed", "paid", "accepted", "preparing", "ready_for_rider", "out_for_delivery",
+  "with_rider", "at_pickup_point", "ready_for_collection", "delivered", "collected", "disputed",
+];
+
+const farmOf = async (ctx: MutationCtx, userId: Id<"users">) =>
+  await ctx.db
+    .query("farms")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .unique();
+
+/** How many orders are still in progress, as a shopper and (farmers) as a farm; these block deletion. */
 async function ordersInProgress(ctx: MutationCtx, userId: Id<"users">) {
   const orders = await ctx.db
     .query("orders")
     .withIndex("by_userId", (q) => q.eq("userId", userId))
     .take(500);
-  return orders.filter((o) => !ENDED.includes(o.status) && o.status !== "awaiting_payment").length;
+  let count = orders.filter((o) => !ENDED.includes(o.status) && o.status !== "awaiting_payment").length;
+  const farm = await farmOf(ctx, userId);
+  if (farm !== null) {
+    for (const status of FARM_OPEN) {
+      count += (
+        await ctx.db
+          .query("orders")
+          .withIndex("by_farmId_and_status", (q) => q.eq("farmId", farm._id).eq("status", status))
+          .take(100)
+      ).length;
+    }
+  }
+  return count;
+}
+
+/**
+ * Audit STORE-01: as soon as a farmer asks to delete their account, the farm
+ * stops taking orders (holiday mode hides it from the shop); orders already
+ * placed can still be finished.
+ */
+async function pauseFarm(ctx: MutationCtx, farm: Doc<"farms">) {
+  if (farm.holidayMode) return;
+  await ctx.db.patch("farms", farm._id, { holidayMode: true });
+  await farmVisibilityChanged(ctx, farm, { ...farm, holidayMode: true });
+}
+
+/**
+ * Audit STORE-01: when a farmer's account is erased, the farm closes for good.
+ * It is suspended and marked closed, so it never sells again and can't be
+ * reactivated. Its orders, ledger, reviews and documents stay for the records
+ * the law requires (privacy policy: 2 years after a farm stops, 6 for money),
+ * and any debt stays on the farm for staff. Its Paystack subaccount is
+ * switched off so no further share is paid to it.
+ */
+async function closeFarm(ctx: MutationCtx, farm: Doc<"farms">) {
+  const closed = { ...farm, status: "suspended" as const, holidayMode: true };
+  await ctx.db.patch("farms", farm._id, {
+    status: "suspended",
+    holidayMode: true,
+    suspendedReason: "Closed: the farmer deleted their account",
+    closedAt: Date.now(),
+  });
+  await farmVisibilityChanged(ctx, farm, closed);
+  if (farm.paystackSubaccountCode !== undefined) {
+    await ctx.scheduler.runAfter(0, internal.payments.subaccounts.deactivate, { code: farm.paystackSubaccountCode });
+  }
 }
 
 async function hasOrdersInProgress(ctx: MutationCtx, userId: Id<"users">) {
@@ -150,6 +208,8 @@ export const deleteUserData = internalMutation({
   handler: async (ctx, args) => {
     const { userId, reason } = args;
     const user = await ctx.db.get("users", userId);
+    const farm = await farmOf(ctx, userId);
+    if (farm !== null) await pauseFarm(ctx, farm);
     const inProgress = await ordersInProgress(ctx, userId);
     if (inProgress > 0) {
       const waiting = await ctx.db
@@ -197,6 +257,8 @@ export const finishWaitingDeletions = internalMutation({
 });
 
 async function eraseUser(ctx: MutationCtx, userId: Id<"users">) {
+    const farm = await farmOf(ctx, userId);
+    if (farm !== null) await closeFarm(ctx, farm);
     for (const table of ["favorites", "pushTokens"] as const) {
       for await (const row of ctx.db.query(table).withIndex("by_userId", (q) => q.eq("userId", userId))) {
         await ctx.db.delete(table, row._id);

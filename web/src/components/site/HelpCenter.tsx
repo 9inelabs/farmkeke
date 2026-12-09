@@ -140,7 +140,7 @@ const TOPICS: Topic[] = [
       ],
       [
         "How do I delete my account?",
-        "Go to Your account, then Delete account. You cannot delete it while an order is still in progress.",
+        "Shoppers: go to Your account, then Delete account, on the website or in the app. Farmers: in the app, open the Farm tab, tap Delete account and confirm with your PIN; your farm stops taking orders at once and closes when its orders are done. If an order is still in progress, we finish it first and then delete the account. We keep order and payment records as the law requires. Can't sign in? Email support@farmkeke.com from your account's email or phone number and we'll delete it for you.",
       ],
     ],
   },

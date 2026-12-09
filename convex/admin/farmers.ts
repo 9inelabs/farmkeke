@@ -80,6 +80,8 @@ export const setSuspended = mutation({
     const actor = await requireStaff(ctx, "farmers.manage");
     const farm = await ctx.db.get("farms", args.farmId);
     if (farm === null) throw new ConvexError("Farm not found");
+    // A closed farm (its farmer deleted their account) never sells again
+    if (!args.suspended && farm.closedAt !== undefined) throw new ConvexError({ code: "FARM_CLOSED" });
     const status = args.suspended ? ("suspended" as const) : ("active" as const);
     await ctx.db.patch("farms", farm._id, {
       status,

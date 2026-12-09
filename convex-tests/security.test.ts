@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { modules } from "./modules";
-import { deliver, paidOrder } from "./orderFlow";
+import { billDelivery, deliver, paidOrder, placeDelivery } from "./orderFlow";
 import { grantStaff } from "./staff";
 
 beforeEach(() => {
@@ -187,6 +187,7 @@ test("tampered carts: the price, quantity and total come from the server", async
 
 test("payments: test pay is off once Paystack is live, forged webhooks are refused, a short payment isn't accepted", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  delete process.env.PAYMENTS_TEST_STEP; // production: a key, and no test step
   let paidAmount = 1; // what Paystack says was paid
   vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
     const body = init?.body ? JSON.parse(init.body) : undefined;
@@ -365,4 +366,68 @@ test("abuse caps: texts across all numbers, reset emails per address, upload lin
   const shopper = as(t, s.account);
   for (let i = 0; i < 60; i++) await shopper.mutation(api.chat.generateUploadUrl, {});
   await expect(shopper.mutation(api.chat.generateUploadUrl, {})).rejects.toThrow(/RATE_LIMITED/);
+});
+
+test("a missing Paystack key never turns on the free test payment (SEC-04)", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const placed = await placeDelivery(t, s, s.account);
+  await billDelivery(t, s, placed.orders[0].orderId);
+  // Production without its key: no PAYMENTS_TEST_STEP, no PAYSTACK_SECRET_KEY
+  delete process.env.PAYMENTS_TEST_STEP;
+  delete process.env.PAYSTACK_SECRET_KEY;
+  expect(await t.query(api.payments.config.get, {})).toEqual({ live: false, testStep: false });
+  await expect(
+    t.withIdentity({ subject: `${s.account.id}|${s.account.sessionId}` }).mutation(api.payments.checkout.markPaidTest, {
+      checkoutId: placed.checkoutId,
+    }),
+  ).rejects.toThrow(/TEST_STEP_OFF/);
+  const checkout = await t.run(async (ctx) => await ctx.db.get(placed.checkoutId));
+  expect(checkout?.status).not.toBe("paid");
+  // Staff see why on Admin → Platform: no key, then a test key
+  const staff = t.withIdentity({ subject: `${s.admin.id}|${s.admin.sessionId}` });
+  expect(await staff.query(api.admin.platform.payments, {})).toEqual({ keyMode: "missing", testStep: false });
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_x";
+  expect(await staff.query(api.admin.platform.payments, {})).toEqual({ keyMode: "test", testStep: false });
+  process.env.PAYSTACK_SECRET_KEY = "sk_live_x";
+  expect(await staff.query(api.admin.platform.payments, {})).toEqual({ keyMode: "live", testStep: false });
+  // Shoppers can't read it
+  await expect(t.withIdentity({ subject: `${s.account.id}|${s.account.sessionId}` }).query(api.admin.platform.payments, {})).rejects.toThrow(/NOT_STAFF/);
+});
+
+test("a farmer can delete their account with their PIN; the farm pauses, then closes once its orders end (STORE-01)", async () => {
+  const { Scrypt } = await import("lucia");
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const hash = await new Scrypt().hash("2580");
+  await t.run(async (ctx) =>
+    await ctx.db.insert("authAccounts", { userId: s.farmerA.id, provider: "phone-code", providerAccountId: "+2348030000001", secret: hash }),
+  );
+  const farmer = as(t, s.farmerA);
+  // A shopper's order is waiting at the farm
+  const placed = await placeDelivery(t, s, s.account);
+  const orderId = placed.orders[0].orderId;
+  // Someone else holding the phone can't do it
+  await expect(farmer.action(api.account.deleteAccount, { password: "1111" })).rejects.toThrow(/WRONG_PIN/);
+  // The farmer: the order must be finished first, so the account waits and the farm stops taking orders
+  expect(await farmer.action(api.account.deleteAccount, { password: "2580", reason: "Retiring" })).toEqual({ status: "waiting_for_orders" });
+  let farm = await t.run(async (ctx) => await ctx.db.get(s.farmA));
+  expect(farm).toMatchObject({ status: "active", holidayMode: true });
+  expect(farm!.closedAt).toBeUndefined();
+  await expect(
+    farmer.mutation(api.farms.updateAvailability, { openDays: [1, 2, 3], holidayMode: false }),
+  ).rejects.toThrow(/ACCOUNT_DELETING/);
+  // The farm can still finish the order it had (here, by declining it)
+  await farmer.mutation(api.orders.farmer.decline, { orderId, reason: "out_of_stock" });
+  await t.mutation(internal.accountsInternal.finishWaitingDeletions, {});
+  farm = await t.run(async (ctx) => await ctx.db.get(s.farmA));
+  expect(farm).toMatchObject({ status: "suspended", holidayMode: true, suspendedReason: "Closed: the farmer deleted their account" });
+  expect(farm!.closedAt).toBeTypeOf("number");
+  // The farmer's account and sign-in are gone; the farm and its order stay for the records
+  expect(await t.run(async (ctx) => await ctx.db.get(s.farmerA.id))).toBeNull();
+  expect(await t.run(async (ctx) => await ctx.db.get(orderId))).not.toBeNull();
+  // Staff can't reopen a closed farm
+  await expect(
+    as(t, s.admin).mutation(api.admin.farmers.setSuspended, { farmId: s.farmA, suspended: false, reason: "Mistake" }),
+  ).rejects.toThrow(/FARM_CLOSED/);
 });
