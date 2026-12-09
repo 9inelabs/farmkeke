@@ -6,9 +6,10 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { action, env, internalMutation, internalQuery, query } from "./_generated/server";
+import { action, env, internalMutation, internalQuery, query, type MutationCtx } from "./_generated/server";
 import { getViewer } from "./lib/auth";
 import { codeHash } from "./lib/codeHash";
+import { notifyStaff } from "./lib/notify";
 import { normalizeNigerianPhone } from "./lib/phone";
 import { hitLimit } from "./lib/rateLimit";
 import { callWithCode, sendSms, smsConfigured, type SmsResult } from "./lib/sms";
@@ -17,8 +18,10 @@ export const PHONE_PROVIDER = "phone-code";
 const CODE_TTL_MS = 10 * 60_000;
 const MAX_TRIES = 5;
 const HOUR = 3_600_000;
-// Texts across all numbers per hour: a script cycling through numbers can't
-// run up the SMS bill (SMS pumping). Real sign-ups are far below this.
+// Texts per hour across all new numbers, and separately across numbers that
+// already belong to a farmer (Forgot PIN): a script cycling through numbers
+// can't run up the SMS bill (SMS pumping), and can't use up the Forgot PIN
+// allowance either. Real sign-ups are far below this.
 export const MAX_CODES_PER_HOUR = 300;
 // After the code checks out, time to choose a PIN before it's used to sign in
 const PIN_STEP_MS = 30 * 60_000;
@@ -26,12 +29,38 @@ const PIN_STEP_MS = 30 * 60_000;
 // guesses, so the hourly sign-in limit alone isn't enough.
 export const PIN_MAX_FAILURES = 5;
 
-/** Stores a fresh code for the phone (replacing any earlier one). */
+// Audit SEC-05 (9 Dec 2026): codes per guest session and per app install an
+// hour (a real farmer needs one or two), and a small shared allowance for
+// callers with no session at all (the app always has a guest session).
+export const CODES_PER_SESSION = 8;
+export const CODES_PER_DEVICE = 8;
+export const CODES_WITHOUT_SESSION = 20;
+// Staff are alerted when this many codes for new numbers go out in an hour
+export const CODE_ALERT_AT = 50;
+
+/**
+ * Stores a fresh code for the phone (replacing any earlier one), within the
+ * limits (audit SEC-05): per number, per session, per app install, then an
+ * hourly total. Numbers that already belong to a farmer (Forgot PIN) have
+ * their own total, so a script spending the sign-up allowance on made-up
+ * numbers can't stop real farmers resetting their PIN.
+ */
 export const issueCode = internalMutation({
-  args: { phone: v.string(), codeHash: v.string() },
+  args: { phone: v.string(), codeHash: v.string(), device: v.optional(v.string()) },
   handler: async (ctx, args) => {
     await hitLimit(ctx, `phone-code:${args.phone}`, 5, HOUR);
-    await hitLimit(ctx, "phone-code:all", MAX_CODES_PER_HOUR, HOUR);
+    const viewer = await getViewer(ctx);
+    if (viewer !== null) await hitLimit(ctx, `phone-code-session:${viewer._id}`, CODES_PER_SESSION, HOUR);
+    else await hitLimit(ctx, "phone-code-session:none", CODES_WITHOUT_SESSION, HOUR);
+    const device = args.device?.trim().slice(0, 64);
+    if (device) await hitLimit(ctx, `phone-code-device:${device}`, CODES_PER_DEVICE, HOUR);
+    const existing = await ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", PHONE_PROVIDER).eq("providerAccountId", args.phone))
+      .unique();
+    const total = existing !== null ? "phone-code:existing" : "phone-code:new";
+    await hitLimit(ctx, total, MAX_CODES_PER_HOUR, HOUR);
+    if (existing === null) await alertOnSpike(ctx, total);
     const old = await ctx.db
       .query("phoneCodes")
       .withIndex("by_phone", (q) => q.eq("phone", args.phone))
@@ -41,6 +70,25 @@ export const issueCode = internalMutation({
     return null;
   },
 });
+
+/** Once an hour at most: staff hear when sign-up codes pass CODE_ALERT_AT (possible SMS abuse). */
+async function alertOnSpike(ctx: MutationCtx, key: string) {
+  const row = await ctx.db
+    .query("paymentRateLimits")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .unique();
+  if (row?.count !== CODE_ALERT_AT) return;
+  await notifyStaff(
+    ctx,
+    {
+      kind: "sms_codes_spike",
+      title: "Unusually many sign-up codes",
+      body: `${CODE_ALERT_AT} sign-up codes went to new numbers within the hour. Check Text messages for numbers you don't recognise; texts stop at ${MAX_CODES_PER_HOUR} an hour.`,
+      href: "/admin/texts",
+    },
+    "platform.manage",
+  );
+}
 
 function sixDigits() {
   const n = new Uint32Array(1);
@@ -69,7 +117,12 @@ const HIDDEN_CODE = "Sign-up code (hidden)";
  * AUTH_DEV_LOG_EMAILS is "true"; otherwise this fails with SMS_UNAVAILABLE.
  */
 export const sendCode = action({
-  args: { phone: v.string(), by: v.optional(v.union(v.literal("sms"), v.literal("voice"))) },
+  args: {
+    phone: v.string(),
+    by: v.optional(v.union(v.literal("sms"), v.literal("voice"))),
+    // A random id the app keeps for its install, for the per-device limit (audit SEC-05)
+    device: v.optional(v.string()),
+  },
   handler: async (ctx, args): Promise<null> => {
     const phone = normalizeNigerianPhone(args.phone);
     if (phone === null) throw new ConvexError({ code: "INVALID_PHONE" });
@@ -77,7 +130,7 @@ export const sendCode = action({
     const devLog = env.AUTH_DEV_LOG_EMAILS === "true";
     if (!smsConfigured() && !devLog) throw new ConvexError({ code: "SMS_UNAVAILABLE" });
     const code = voice ? voiceCode() : sixDigits();
-    await ctx.runMutation(internal.phoneAuth.issueCode, { phone, codeHash: await codeHash(code, phone) });
+    await ctx.runMutation(internal.phoneAuth.issueCode, { phone, codeHash: await codeHash(code, phone), device: args.device });
     if (!smsConfigured()) {
       console.log(`[dev] Farmkeke code for ${phone}${voice ? " (call)" : ""}: ${code}`);
       return null;

@@ -4572,6 +4572,18 @@
       "returns": null
     },
     {
+      "identifier": "admin/platform.js:payments",
+      "functionType": "Query",
+      "visibility": {
+        "kind": "public"
+      },
+      "args": {
+        "type": "object",
+        "value": {}
+      },
+      "returns": null
+    },
+    {
       "identifier": "admin/platform.js:setAppStatus",
       "functionType": "Mutation",
       "visibility": {
@@ -11884,6 +11896,25 @@
       "returns": null
     },
     {
+      "identifier": "payments/subaccounts.js:deactivate",
+      "functionType": "Action",
+      "visibility": {
+        "kind": "internal"
+      },
+      "args": {
+        "type": "object",
+        "value": {
+          "code": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": null
+    },
+    {
       "identifier": "payments/subaccounts.js:farmForSync",
       "functionType": "Query",
       "visibility": {
@@ -12043,6 +12074,12 @@
               "type": "string"
             },
             "optional": false
+          },
+          "device": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
           }
         }
       },
@@ -12173,6 +12210,12 @@
                   "value": "voice"
                 }
               ]
+            },
+            "optional": true
+          },
+          "device": {
+            "fieldType": {
+              "type": "string"
             },
             "optional": true
           }

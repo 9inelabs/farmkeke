@@ -5,6 +5,7 @@ import { api } from "@convex/_generated/api";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useAction, useConvex } from "convex/react";
 import { useCallback } from "react";
+import { deviceId } from "@/lib/deviceId";
 import { errorCode, errorData, errorMessage } from "@/lib/errors";
 import { usePrefs } from "@/store/prefs";
 
@@ -13,7 +14,7 @@ const MESSAGES: Record<string, string> = {
   SMS_UNAVAILABLE: "We can't send texts right now. Please try again later.",
   SMS_FAILED: "The text didn't go through. Check the number and try again.",
   CALL_FAILED: "We couldn't call that number. Check it and try again, or ask for a text.",
-  RATE_LIMITED: "Too many codes for this number. Wait an hour and try again.",
+  RATE_LIMITED: "Too many codes have been sent. Wait an hour and try again.",
   CODE_EXPIRED: "That code has expired. Ask for a new one.",
   TOO_MANY_ATTEMPTS: "Too many wrong tries. Wait a little, then try again.",
   PIN_LOCKED: "Too many wrong PINs, so PIN log-in is locked. Tap Forgot PIN to set a new one with a code.",
@@ -82,7 +83,13 @@ export function usePhoneAuth() {
 
   return {
     /** Texts a code, or with "voice" calls the phone and reads a new code out. */
-    send: useCallback((phone: string, by: "sms" | "voice" = "sms") => sendCode(by === "voice" ? { phone, by } : { phone }), [sendCode]),
+    send: useCallback(
+      async (phone: string, by: "sms" | "voice" = "sms") => {
+        const device = await deviceId();
+        return await sendCode(by === "voice" ? { phone, by, device } : { phone, device });
+      },
+      [sendCode],
+    ),
     /** Is this the code? Doesn't sign in; the PIN step does. */
     check: useCallback((phone: string, code: string) => checkCode({ phone, code }), [checkCode]),
     /** Signs in with the checked code and sets the PIN. */

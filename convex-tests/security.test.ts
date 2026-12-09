@@ -357,8 +357,14 @@ test("uploads: SVG and other non-photo files are refused", async () => {
 test("abuse caps: texts across all numbers, reset emails per address, upload links per person", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);
-  for (let i = 0; i < 300; i++) await t.mutation(internal.phoneAuth.issueCode, { phone: `+23480300${String(i).padStart(5, "0")}`, codeHash: "x" });
-  await expect(t.mutation(internal.phoneAuth.issueCode, { phone: "+2348039999999", codeHash: "x" })).rejects.toThrow(/RATE_LIMITED/);
+  // Sign-up codes to new numbers stop at the hourly total (here already used up)...
+  await t.run(async (ctx) => ctx.db.insert("paymentRateLimits", { key: "phone-code:new", windowStart: Date.now(), count: 300 }));
+  await expect(as(t, s.guest).mutation(internal.phoneAuth.issueCode, { phone: "+2348039999999", codeHash: "x" })).rejects.toThrow(/RATE_LIMITED/);
+  // ...but a farmer's Forgot PIN has its own allowance (audit SEC-05)
+  await t.run(async (ctx) =>
+    ctx.db.insert("authAccounts", { userId: s.farmerA.id, provider: "phone-code", providerAccountId: "+2348030000001", secret: "hash" }),
+  );
+  await as(t, s.guest).mutation(internal.phoneAuth.issueCode, { phone: "+2348030000001", codeHash: "x" });
 
   for (let i = 0; i < 5; i++) expect(await t.mutation(internal.accountsInternal.allowResetEmail, { email: "ada@example.com" })).toBe(true);
   expect(await t.mutation(internal.accountsInternal.allowResetEmail, { email: "ada@example.com" })).toBe(false);
@@ -430,4 +436,29 @@ test("a farmer can delete their account with their PIN; the farm pauses, then cl
   await expect(
     as(t, s.admin).mutation(api.admin.farmers.setSuspended, { farmId: s.farmA, suspended: false, reason: "Mistake" }),
   ).rejects.toThrow(/FARM_CLOSED/);
+});
+
+test("sign-up codes: limits per session and per install, and staff hear about a spike (SEC-05)", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const number = (i: number) => `+23481100${String(i).padStart(5, "0")}`;
+  // One guest session: 8 codes an hour, whatever the numbers
+  for (let i = 0; i < 8; i++) await as(t, s.guest).mutation(internal.phoneAuth.issueCode, { phone: number(i), codeHash: "x" });
+  await expect(as(t, s.guest).mutation(internal.phoneAuth.issueCode, { phone: number(8), codeHash: "x" })).rejects.toThrow(/RATE_LIMITED/);
+  // One install: 8 an hour, even across new sessions
+  for (let i = 0; i < 8; i++) {
+    const who = i % 2 === 0 ? s.account : s.attacker;
+    await as(t, who).mutation(internal.phoneAuth.issueCode, { phone: number(100 + i), codeHash: "x", device: "install-1" });
+  }
+  await expect(as(t, s.support).mutation(internal.phoneAuth.issueCode, { phone: number(200), codeHash: "x", device: "install-1" })).rejects.toThrow(/RATE_LIMITED/);
+  // The 50th sign-up code in an hour alerts staff, once
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("paymentRateLimits").withIndex("by_key", (q) => q.eq("key", "phone-code:new")).unique())!;
+    await ctx.db.patch(row._id, { count: 49 });
+  });
+  await as(t, s.support).mutation(internal.phoneAuth.issueCode, { phone: number(300), codeHash: "x" });
+  await as(t, s.support).mutation(internal.phoneAuth.issueCode, { phone: number(301), codeHash: "x" });
+  const alerts = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n: any) => n.kind === "sms_codes_spike"));
+  expect(alerts.length).toBeGreaterThan(0);
+  expect(new Set(alerts.map((n: any) => n.userId)).size).toBe(alerts.length);
 });

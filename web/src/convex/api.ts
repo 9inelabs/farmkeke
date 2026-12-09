@@ -174,7 +174,7 @@ export const api = {
   phoneAuth: {
     checkCode: makeFunctionReference<"action", { "phone": string; "code": string }, any>("phoneAuth:checkCode"),
     mine: makeFunctionReference<"query", Record<string, never>, any>("phoneAuth:mine"),
-    sendCode: makeFunctionReference<"action", { "phone": string; "by"?: "sms" | "voice" }, any>("phoneAuth:sendCode"),
+    sendCode: makeFunctionReference<"action", { "phone": string; "by"?: "sms" | "voice"; "device"?: string }, any>("phoneAuth:sendCode"),
   },
   profilePhoto: {
     generateUploadUrl: makeFunctionReference<"mutation", Record<string, never>, any>("profilePhoto:generateUploadUrl"),
