@@ -13,12 +13,12 @@ import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import Svg, { Path } from "react-native-svg";
 import { Text } from "@/components/ui";
 import { errorFeedback, keyFeedback } from "@/lib/haptics";

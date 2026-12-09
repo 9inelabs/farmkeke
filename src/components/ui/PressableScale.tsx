@@ -1,5 +1,6 @@
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { APPLE_EASE_UI } from "@/theme/navigation";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

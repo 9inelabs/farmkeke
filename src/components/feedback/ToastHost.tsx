@@ -13,13 +13,13 @@ import Animated, {
   interpolate,
   runOnJS,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckCircle, Info } from "@/components/icons";
 import { Text } from "@/components/ui";

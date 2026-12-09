@@ -9,7 +9,6 @@ import { Info, Refresh } from "@/components/icons";
 import { useEffect, type ReactNode } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Button, StatusScreen } from "@/components/ui";
 import { ToastHost } from "@/components/feedback/ToastHost";
@@ -19,6 +18,7 @@ import { AppGate } from "@/features/system/AppGate";
 import { SessionWatcher } from "@/features/system/SessionWatcher";
 import { convex, secureTokenStorage } from "@/lib/convex";
 import { preloadImages } from "@/lib/preloadImages";
+import { useReduceMotion } from "@/lib/useReduceMotion";
 import { colors } from "@/theme/tokens";
 import { fontAssets } from "@/theme/typography";
 import { WEB_MAX_WIDTH } from "@/theme/useScreenSize";
@@ -29,8 +29,8 @@ void preloadImages();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  // Read once at launch: with reduce motion on, every screen change is a plain cross-fade
-  const reduceMotion = useReducedMotion();
+  // Followed live (audit APP-04): with reduce motion on, every screen change is a plain cross-fade
+  const reduceMotion = useReduceMotion();
   const ready = fontsLoaded || fontError !== null;
 
   useEffect(() => {

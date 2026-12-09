@@ -3,11 +3,11 @@ import type { DimensionValue, StyleProp, ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { colors, radii } from "@/theme/tokens";
 
 type Props = {

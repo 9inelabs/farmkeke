@@ -5,11 +5,11 @@ import Animated, {
   interpolate,
   runOnJS,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useReduceMotion as useReducedMotion } from "@/lib/useReduceMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, motion, spacing } from "@/theme/tokens";
 
