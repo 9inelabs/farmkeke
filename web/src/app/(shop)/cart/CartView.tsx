@@ -258,7 +258,7 @@ function CartRow({
             naira(l.priceKobo)
           ) : priced ? (
             <>
-              <span className="text-[#9A9E95] line-through">
+              <span className="text-subtle line-through">
                 <span className="sr-only">was </span>
                 {naira(change.oldPriceKobo)}
               </span>{" "}

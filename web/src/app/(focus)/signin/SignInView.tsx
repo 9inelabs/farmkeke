@@ -163,7 +163,7 @@ function Form({ next }: { next: string | undefined }) {
           Sign in
         </Button>
       </form>
-      <div className="my-6 flex items-center gap-3 text-xs text-[#9A9E95]">
+      <div className="my-6 flex items-center gap-3 text-xs text-subtle">
         <span aria-hidden className="h-px flex-1 bg-line-soft" />
         New to Farmkeke?
         <span aria-hidden className="h-px flex-1 bg-line-soft" />

@@ -220,7 +220,11 @@ export function ContactForm({ listingId, farmId }: { listingId?: string; farmId?
       ) : null}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <span className="text-xs leading-4 text-subtle">
-          By sending, you agree to our <Link href={routes.legal("privacy")}>privacy policy</Link>.
+          By sending, you agree to our{" "}
+          <Link href={routes.legal("privacy")} className="underline underline-offset-2">
+            privacy policy
+          </Link>
+          .
         </span>
         <Button type="submit" loading={sending} icon={<Send aria-hidden size={18} strokeWidth={2} />} className="h-12 px-[22px] m:h-11 m:w-full">
           Send message

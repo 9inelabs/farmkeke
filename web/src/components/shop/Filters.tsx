@@ -316,7 +316,7 @@ function Opt({
     <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-[5px] text-sm text-ink-2">
       <input type={type} name={name} checked={checked} onChange={onChange} className="m-0 size-[18px] flex-none accent-forest" />
       {children}
-      {count !== undefined ? <span className="ml-auto text-xs text-[#9A9E95]">{count}</span> : null}
+      {count !== undefined ? <span className="ml-auto text-xs text-subtle">{count}</span> : null}
     </label>
   );
 }

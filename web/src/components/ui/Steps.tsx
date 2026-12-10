@@ -24,7 +24,7 @@ export function CheckoutSteps({
             <span
               aria-current={state === "cur" ? "step" : undefined}
               className={`flex items-center gap-2 text-sm font-semibold whitespace-nowrap ${
-                state === "done" ? "text-forest" : state === "cur" ? "text-ink" : "text-[#9A9E95]"
+                state === "done" ? "text-forest" : state === "cur" ? "text-ink" : "text-subtle"
               }`}
             >
               <span

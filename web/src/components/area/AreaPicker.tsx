@@ -230,7 +230,7 @@ export function AreaPicker() {
         </span>
         Use my current location
       </button>
-      <div aria-hidden className="flex items-center gap-3 text-xs text-[#9A9E95]">
+      <div aria-hidden className="flex items-center gap-3 text-xs text-subtle">
         <span className="h-px flex-1 bg-line-soft" />
         or choose it yourself
         <span className="h-px flex-1 bg-line-soft" />

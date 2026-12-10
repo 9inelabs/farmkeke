@@ -76,7 +76,8 @@ function SearchBox({ initial }: { initial: string }) {
     <form
       role="search"
       onSubmit={submit}
-      className="flex h-[46px] flex-1 items-center gap-2.5 rounded-full bg-surface pr-1.5 pl-4 text-sm text-faint focus-within:shadow-[0_0_0_3px_rgba(169,214,84,0.6)] m:order-3 m:h-11 m:min-w-0 m:basis-full m:gap-2 m:pl-3.5 m:text-base"
+      // min-w-0 at every width: on tablets the search box shrinks so Sign in and Cart stay on screen (audit WEB-05)
+      className="flex h-[46px] min-w-0 flex-1 items-center gap-2.5 rounded-full bg-surface pr-1.5 pl-4 text-sm text-faint focus-within:shadow-[0_0_0_3px_rgba(169,214,84,0.6)] m:order-3 m:h-11 m:basis-full m:gap-2 m:pl-3.5 m:text-base"
     >
       <Search aria-hidden className="size-[18px] flex-none" />
       <input

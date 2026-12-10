@@ -59,7 +59,8 @@ const FLOW: Array<{ icon: LucideIcon; title: string; body: string; box: string; 
     body: "Something wrong? Report it within a day. If not, your order closes.",
     box: "bg-lime text-ink",
     tile: { background: "rgba(255,255,255,0.5)", color: "#1E3B16" },
-    bodyColor: "text-muted",
+    // Forest on lime reads clearly (grey on lime didn't meet contrast, audit WEB-05)
+    bodyColor: "text-forest",
   },
 ];
 

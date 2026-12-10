@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { headers } from "next/headers";
 import { AreaPicker } from "@/components/area/AreaPicker";
 import { SessionKeeper } from "@/components/account/SessionKeeper";
 import { MiniCart } from "@/components/cart/MiniCart";
@@ -41,7 +42,16 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+// Audit SEC-09 (strict script policy, src/proxy.ts): each request carries a
+// fresh nonce that Next.js adds to its scripts, which only works when the page
+// is rendered for that request, not prerendered at build time. Reading the
+// request here makes every page render per request; `instant = false` lets
+// this layout wait for the request instead of shipping a prerendered shell.
+// Data marked "use cache" (shop listings, the footer) stays cached.
+export const instant = false;
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  await headers();
   return (
     <html lang="en-NG" className={`${inter.variable} ${jakarta.variable}`}>
       <body>

@@ -122,7 +122,7 @@ function Case({ d }: { d: DisputeDetail }) {
                 <li
                   key={s.label}
                   aria-current={s.state === "cur" ? "step" : undefined}
-                  className={`flex flex-col gap-2 text-[13px] font-semibold ${s.state === "todo" ? "text-[#9A9E95]" : "text-ink"}`}
+                  className={`flex flex-col gap-2 text-[13px] font-semibold ${s.state === "todo" ? "text-subtle" : "text-ink"}`}
                 >
                   <span aria-hidden className={`h-1.5 rounded-md ${s.state === "done" ? "bg-forest" : s.state === "cur" ? "bg-lime" : "bg-line"}`} />
                   <span>

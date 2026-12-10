@@ -410,7 +410,7 @@ function Choose({
           {checkout.payBy ? <BillSummary checkout={checkout} /> : null}
           <div className="grid grid-cols-[200px_minmax(0,1fr)] m:grid-cols-1">
             <div className="flex flex-col gap-1 bg-canvas px-3 py-4">
-              <div id="pay-with" className="px-3.5 pb-1.5 text-[11px] font-bold tracking-[0.04em] text-[#9A9E95]">
+              <div id="pay-with" className="px-3.5 pb-1.5 text-[11px] font-bold tracking-[0.04em] text-subtle">
                 PAY WITH
               </div>
               <div role="radiogroup" aria-labelledby="pay-with" onKeyDown={onKey} className="flex flex-col gap-1">
@@ -613,7 +613,7 @@ function Awaiting({
             <span className="flex-1">Waiting for the bank</span>
             <span className="text-xs font-normal text-subtle">Now</span>
           </li>
-          <li className="flex items-center gap-3 py-2.5 text-sm text-[#9A9E95]">
+          <li className="flex items-center gap-3 py-2.5 text-sm text-subtle">
             <span aria-hidden className="size-6 flex-none rounded-full shadow-[inset_0_0_0_1.5px_#C9CEC2]" />
             <span className="flex-1">
               Orders sent to the farms<span className="sr-only"> (to come)</span>
