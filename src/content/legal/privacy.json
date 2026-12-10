@@ -79,6 +79,7 @@
             "**Termii** (text messages) and **Resend** (emails): your phone number or email address and the message.",
             "**Expo** (app notifications): your device token and the notification text.",
             "**Convex** (our database and file storage), where your information is stored.",
+            "**Sentry** (crash reports): when the app or website hits an error, a technical report of what went wrong, your device or browser type, and the screen you were on. We remove names, phone numbers, email addresses and payment links before a report is sent.",
             "**OpenStreetMap** (maps): when you view a map or tap “Use my location”, your device sends your location to OpenStreetMap's services to show the map and find the address.",
             "**Professional advisers, auditors and authorities**, when the law requires it or to protect our rights, and a buyer of our business if Farmkeke is ever sold, under the same protections."
           ]
@@ -93,7 +94,7 @@
       "title": "Transfers outside Nigeria",
       "blocks": [
         {
-          "p": "Some of our service providers, including Convex, Resend and Expo, store or process information outside Nigeria, for example in the United States or Europe. When information leaves Nigeria, we rely on the safeguards the NDPA allows, such as contracts that require the provider to protect it to an adequate standard."
+          "p": "Some of our service providers, including Convex, Resend, Expo and Sentry, store or process information outside Nigeria, for example in the United States or Europe. When information leaves Nigeria, we rely on the safeguards the NDPA allows, such as contracts that require the provider to protect it to an adequate standard."
         }
       ],
       "id": "s5"
@@ -189,5 +190,5 @@
       "id": "s13"
     }
   ],
-  "updated": "22 November 2026"
+  "updated": "10 December 2026"
 }

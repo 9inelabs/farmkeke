@@ -1,4 +1,5 @@
 import path from "node:path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 // The Admin Portal's own host (src/lib/adminHost.ts, src/proxy.ts):
@@ -79,4 +80,18 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Audit STORE-04: with SENTRY_AUTH_TOKEN (secret), SENTRY_ORG and
+// SENTRY_PROJECT set on Vercel, the build uploads source maps to Sentry so
+// crash reports show the real code. Without them the build is unchanged.
+const sentryUpload = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+
+export default sentryUpload
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      silent: true,
+      telemetry: false,
+      sourcemaps: { deleteSourcemapsAfterUpload: true },
+    })
+  : nextConfig;

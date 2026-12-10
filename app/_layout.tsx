@@ -18,11 +18,14 @@ import { AppGate } from "@/features/system/AppGate";
 import { SessionWatcher } from "@/features/system/SessionWatcher";
 import { convex, secureTokenStorage } from "@/lib/convex";
 import { preloadImages } from "@/lib/preloadImages";
+import { initSentry, reportError } from "@/lib/sentry";
 import { useReduceMotion } from "@/lib/useReduceMotion";
 import { colors } from "@/theme/tokens";
 import { fontAssets } from "@/theme/typography";
 import { WEB_MAX_WIDTH } from "@/theme/useScreenSize";
 
+// Crash reports (audit STORE-04): on only when the build has a Sentry DSN
+initSentry();
 void SplashScreen.preventAutoHideAsync();
 // Decode the welcome and sign-up photos while the splash shows (APK #7)
 void preloadImages();
@@ -93,7 +96,8 @@ const webStyles = StyleSheet.create({
 });
 
 /** M-S2 Something went wrong: any uncaught error in a screen lands here. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error), [error]);
   return (
     <StatusScreen
       icon={Info}

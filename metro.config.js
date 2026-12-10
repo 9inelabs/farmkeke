@@ -1,7 +1,9 @@
 const path = require('path');
-const { getDefaultConfig } = require('expo/metro-config');
+// Sentry's version of Expo's default config adds debug IDs to the bundle, so
+// crash reports can be matched to uploaded source maps (audit STORE-04)
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 
 // The Next.js website (web/) and the backend tests (convex-tests/) have their
 // own node_modules; keep Metro out of both.

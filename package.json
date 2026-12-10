@@ -14,8 +14,9 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.1.0",
     "@react-native-community/netinfo": "12.0.1",
+    "@sentry/react-native": "~7.11.0",
     "convex": "^1.46.0",
-    "expo": "~57.0.33",
+    "expo": "~57.0.34",
     "expo-application": "~57.0.3",
     "expo-camera": "~57.0.6",
     "expo-clipboard": "~57.0.2",
@@ -31,7 +32,7 @@
     "expo-linking": "~57.0.14",
     "expo-location": "~57.0.23",
     "expo-notifications": "~57.0.25",
-    "expo-router": "~57.0.31",
+    "expo-router": "~57.0.32",
     "expo-secure-store": "~57.0.4",
     "expo-splash-screen": "~57.0.11",
     "expo-status-bar": "~57.0.1",
@@ -69,6 +70,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
     "seed": "convex run seed:run",
     "backend": "convex dev"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   },
   "private": true
 }
