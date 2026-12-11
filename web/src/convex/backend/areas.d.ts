@@ -17,10 +17,13 @@ export declare const listServiceAreas: import("convex/server").RegisteredQuery<"
 /** States with at least one active service area (M-06 state picker). */
 export declare const listServedStates: import("convex/server").RegisteredQuery<"public", {}, Promise<string[]>>;
 /**
- * M-05: matches the phone's position to a served area. When none covers it,
- * returns the nearest pickup point instead (M-07).
+ * M-05: matches the phone's position to a served area. When none covers it
+ * but `state` (the phone's own reverse-geocoded state) is one Farmkeke serves,
+ * the nearest area in that state is used, so anywhere in a served state is
+ * served even where the area circles leave a gap.
  */
 export declare const matchLocation: import("convex/server").RegisteredQuery<"public", {
+    state?: string | undefined;
     latitude: number;
     longitude: number;
 }, Promise<{
