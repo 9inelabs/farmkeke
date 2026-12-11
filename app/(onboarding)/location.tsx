@@ -53,7 +53,12 @@ export default function LocationPrimer() {
       }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude, longitude } = position.coords;
-      const match = await convex.query(api.areas.matchLocation, { latitude, longitude });
+      let match = await convex.query(api.areas.matchLocation, { latitude, longitude });
+      const [place] = match.kind === "served" ? [] : await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
+      // Between area circles but inside a state we serve: the nearest area there
+      if (match.kind !== "served" && place?.region) {
+        match = await convex.query(api.areas.matchLocation, { latitude, longitude, state: place.region });
+      }
       if (match.kind === "served") {
         setArea({
           serviceAreaId: match.area._id,
@@ -64,7 +69,6 @@ export default function LocationPrimer() {
         router.replace("/home");
         return;
       }
-      const [place] = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
       router.push({
         pathname: "/outside-area",
         params: {

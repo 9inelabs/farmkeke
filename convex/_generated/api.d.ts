@@ -66,6 +66,7 @@ import type * as lib_email from "../lib/email.js";
 import type * as lib_emails from "../lib/emails.js";
 import type * as lib_geo from "../lib/geo.js";
 import type * as lib_homeSections from "../lib/homeSections.js";
+import type * as lib_imoAreas from "../lib/imoAreas.js";
 import type * as lib_ledgerTotals from "../lib/ledgerTotals.js";
 import type * as lib_listing from "../lib/listing.js";
 import type * as lib_listingCounts from "../lib/listingCounts.js";
@@ -183,6 +184,7 @@ declare const fullApi: ApiFromModules<{
   "lib/emails": typeof lib_emails;
   "lib/geo": typeof lib_geo;
   "lib/homeSections": typeof lib_homeSections;
+  "lib/imoAreas": typeof lib_imoAreas;
   "lib/ledgerTotals": typeof lib_ledgerTotals;
   "lib/listing": typeof lib_listing;
   "lib/listingCounts": typeof lib_listingCounts;

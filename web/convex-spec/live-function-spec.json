@@ -6429,6 +6429,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "state": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
           }
         }
       },
@@ -12866,6 +12872,18 @@
             "optional": false
           }
         }
+      },
+      "returns": null
+    },
+    {
+      "identifier": "seed.js:imoAreas",
+      "functionType": "Mutation",
+      "visibility": {
+        "kind": "internal"
+      },
+      "args": {
+        "type": "object",
+        "value": {}
       },
       "returns": null
     },

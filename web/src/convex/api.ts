@@ -27,7 +27,7 @@ export const api = {
   areas: {
     listServedStates: makeFunctionReference<"query", Record<string, never>, any>("areas:listServedStates"),
     listServiceAreas: makeFunctionReference<"query", { "state": string }, any>("areas:listServiceAreas"),
-    matchLocation: makeFunctionReference<"query", { "latitude": number; "longitude": number }, any>("areas:matchLocation"),
+    matchLocation: makeFunctionReference<"query", { "latitude": number; "longitude": number; "state"?: string }, any>("areas:matchLocation"),
     requestArea: makeFunctionReference<"mutation", { "place": string; "state"?: string; "email"?: string; "phone"?: string; "latitude"?: number; "longitude"?: number }, any>("areas:requestArea"),
   },
   auth: {

@@ -137,6 +137,15 @@ export function AreaPicker() {
             return;
           }
           const named = await placeName(c.latitude, c.longitude);
+          // Between area circles but inside a state we serve: the nearest area there
+          if (named?.state) {
+            const inState = (await convex.query(api.areas.matchLocation, { ...c, state: named.state })) as LocationMatch;
+            if (inState.kind === "served") {
+              area.set({ id: inState.area._id, name: inState.area.name, lga: inState.area.lga, state: inState.area.state, ...c });
+              close();
+              return;
+            }
+          }
           setCoords(c);
           setPlace(named?.place ?? "your area");
           setPlaceState(named?.state);

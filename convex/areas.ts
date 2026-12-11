@@ -36,23 +36,36 @@ const distanceKm = (aLat: number, aLng: number, bLat: number, bLng: number) => {
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 };
 
+/** "Imo State", "imo" and "Imo" all name the same state. */
+const sameState = (a: string, b: string) => {
+  const norm = (s: string) => s.trim().replace(/\s+state$/i, "").toLowerCase();
+  return norm(a) === norm(b);
+};
+
 /**
- * M-05: matches the phone's position to a served area. When none covers it,
- * returns the nearest pickup point instead (M-07).
+ * M-05: matches the phone's position to a served area. When none covers it
+ * but `state` (the phone's own reverse-geocoded state) is one Farmkeke serves,
+ * the nearest area in that state is used, so anywhere in a served state is
+ * served even where the area circles leave a gap.
  */
 export const matchLocation = query({
-  args: { latitude: v.number(), longitude: v.number() },
+  args: { latitude: v.number(), longitude: v.number(), state: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const areas = await ctx.db
       .query("serviceAreas")
       .withIndex("by_active_and_state_and_sortOrder", (q) => q.eq("active", true))
       .take(500);
     let best: { area: (typeof areas)[number]; km: number } | null = null;
+    let nearestInState: { area: (typeof areas)[number]; km: number } | null = null;
     for (const area of areas) {
       if (area.latitude === undefined || area.longitude === undefined) continue;
       const km = distanceKm(args.latitude, args.longitude, area.latitude, area.longitude);
       if (km <= (area.radiusKm ?? 5) && (best === null || km < best.km)) best = { area, km };
+      if (args.state !== undefined && sameState(area.state, args.state) && (nearestInState === null || km < nearestInState.km)) {
+        nearestInState = { area, km };
+      }
     }
+    best ??= nearestInState;
     if (best !== null) {
       const { _id, name, state, lga } = best.area;
       return { kind: "served" as const, area: { _id, name, state, lga } };

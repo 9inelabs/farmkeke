@@ -3,10 +3,12 @@
 //   npx convex run seed:run            needed everywhere, production included:
 //                                      categories, units, app version settings
 //   npx convex run seed:sampleAreas    development only: made-up delivery areas.
-//                                      On production, add real areas in Admin →
-//                                      Delivery areas instead.
+//   npx convex run seed:imoAreas       production too: all of Imo State as
+//                                      delivery areas (lib/imoAreas.ts). Add
+//                                      other areas in Admin → Delivery areas.
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
+import { IMO_AREAS } from "./lib/imoAreas";
 import { insertListing, patchListing } from "./lib/listingCounts";
 
 const CATEGORIES = [
@@ -122,6 +124,43 @@ export const sampleAreas = internalMutation({
     }
 
     return { serviceAreas: added };
+  },
+});
+
+/**
+ * Production too: every part of Imo State as a delivery area (lib/imoAreas.ts).
+ *   npx convex run seed:imoAreas --prod
+ * Adds the areas that are missing, after the ones already there. An area with
+ * the same name is left as staff set it, except that one with no centre gets
+ * this one's, so GPS can find it.
+ */
+export const imoAreas = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db
+      .query("serviceAreas")
+      .withIndex("by_state_and_name", (q) => q.eq("state", "Imo"))
+      .take(500);
+    const byName = new Map(existing.map((a) => [a.name.toLowerCase(), a]));
+    let sortOrder = existing.reduce((max, a) => Math.max(max, a.sortOrder), 0);
+    const result = { added: 0, centred: 0, alreadyThere: 0 };
+    for (const area of IMO_AREAS) {
+      const found = byName.get(area.name.toLowerCase());
+      if (found === undefined) {
+        await ctx.db.insert("serviceAreas", { state: "Imo", ...area, active: true, sortOrder: ++sortOrder });
+        result.added++;
+      } else if (found.latitude === undefined || found.longitude === undefined) {
+        await ctx.db.patch("serviceAreas", found._id, {
+          latitude: area.latitude,
+          longitude: area.longitude,
+          radiusKm: found.radiusKm ?? area.radiusKm,
+        });
+        result.centred++;
+      } else {
+        result.alreadyThere++;
+      }
+    }
+    return result;
   },
 });
 
