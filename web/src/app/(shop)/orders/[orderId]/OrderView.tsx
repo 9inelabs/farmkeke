@@ -10,7 +10,8 @@
 import { ChevronLeft, Eye, Flag, LifeBuoy, MapPin, MessageCircle, Phone, Receipt, ShieldCheck } from "lucide-react";
 import { useMutation } from "convex/react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { capitalise, Thumb } from "@/components/cart/parts";
 import { dayLabel, dayTime, hoursSummary, shortName, weekdayTime, windowLabel } from "@/components/orders/format";
 import { PickupQr } from "@/components/orders/PickupQr";
@@ -44,7 +45,17 @@ export function OrderSkeleton() {
 
 export function OrderView({ orderId }: { orderId: string }) {
   const access = useOrder(orderId);
-  if (access.state === "loading") return <OrderSkeleton />;
+  const router = useRouter();
+  // A guest's delivery order not confirmed yet (audit SEC-06): the confirm
+  // step lives on the order-placed page, so the guest goes there
+  const confirmAt =
+    access.state === "ok" && access.own && access.order.status === "awaiting_verification" && access.order.bill?.checkoutId
+      ? routes.orderPlaced(access.order.bill.checkoutId)
+      : null;
+  useEffect(() => {
+    if (confirmAt) router.replace(confirmAt);
+  }, [confirmAt, router]);
+  if (access.state === "loading" || confirmAt) return <OrderSkeleton />;
   if (access.state === "missing") return <Missing />;
   const { order } = access;
   return (

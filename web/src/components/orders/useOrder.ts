@@ -12,7 +12,8 @@ import { lookupFor, type FoundOrder } from "./lookup";
 export type OrderAccess =
   | { state: "loading" }
   | { state: "missing" }
-  | { state: "ok"; order: OrderDetail; lookup: FoundOrder | null };
+  // own: this account's or this guest's order, not one looked up in Find my order
+  | { state: "ok"; order: OrderDetail; lookup: FoundOrder | null; own: boolean };
 
 export function useOrder(orderId: string): OrderAccess {
   const { isLoading } = useConvexAuth();
@@ -24,8 +25,8 @@ export function useOrder(orderId: string): OrderAccess {
     own === null && lookup ? { number: lookup.number, phone: lookup.phone } : "skip",
   ) as OrderDetail | null | undefined;
   if (!hydrated || isLoading || own === undefined) return { state: "loading" };
-  if (own) return { state: "ok", order: own, lookup };
+  if (own) return { state: "ok", order: own, lookup, own: true };
   if (!lookup) return { state: "missing" };
   if (found === undefined) return { state: "loading" };
-  return found ? { state: "ok", order: found, lookup } : { state: "missing" };
+  return found ? { state: "ok", order: found, lookup, own: false } : { state: "missing" };
 }

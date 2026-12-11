@@ -3,7 +3,7 @@
 // through Find my order on another phone, it's view-only. Delivery orders are
 // paid by bill once the delivery is priced, so an unpaid one shows where its
 // bill stands and, when it's ready, Pay.
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Help } from "@/components/icons";
@@ -44,6 +44,12 @@ export default function OrderScreen() {
         }
       />
     );
+  }
+  // A guest's delivery order not confirmed yet (audit SEC-06): the confirm
+  // step lives on the order-placed screen, so the guest goes there
+  const checkoutId = access.order.bill?.checkoutId;
+  if (access.own && access.order.status === "awaiting_verification" && checkoutId) {
+    return <Redirect href={{ pathname: "/order-placed/[checkoutId]", params: { checkoutId } }} />;
   }
   return <OrderView order={access.order} />;
 }

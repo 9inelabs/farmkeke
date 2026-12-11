@@ -16,7 +16,8 @@ export const useLookup = create<{ lookup: Lookup | null; remember: (l: Lookup) =
   remember: (lookup) => set({ lookup }),
 }));
 
-export type OrderAccess = { state: "loading" } | { state: "missing" } | { state: "ok"; order: OrderDetail };
+// own: the signed-in person's (or this guest's) order, not one looked up with Find my order
+export type OrderAccess = { state: "loading" } | { state: "missing" } | { state: "ok"; order: OrderDetail; own: boolean };
 
 export function useOrder(orderId: string): OrderAccess {
   const { isLoading } = useConvexAuth();
@@ -24,8 +25,8 @@ export function useOrder(orderId: string): OrderAccess {
   const lookup = useLookup((s) => (s.lookup?.orderId === orderId ? s.lookup : null));
   const found = useQuery(api.orders.consumer.find, own === null && lookup ? { number: lookup.number, phone: lookup.phone } : "skip");
   if (isLoading || own === undefined) return { state: "loading" };
-  if (own) return { state: "ok", order: own };
+  if (own) return { state: "ok", order: own, own: true };
   if (!lookup) return { state: "missing" };
   if (found === undefined) return { state: "loading" };
-  return found ? { state: "ok", order: found } : { state: "missing" };
+  return found ? { state: "ok", order: found, own: false } : { state: "missing" };
 }
