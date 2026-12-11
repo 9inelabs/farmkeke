@@ -978,6 +978,14 @@ export default defineSchema({
     .index("by_checkoutId", ["checkoutId"])
     .index("by_status", ["status"]),
 
+  // Uploaded files that were attached to something (audit SEC-08, lib/uploads):
+  // the daily clean-up (maintenance.pruneUnusedUploads) deletes files uploaded
+  // since tracking began that are a day old and were never claimed.
+  fileClaims: defineTable({
+    storageId: v.id("_storage"),
+    claimedAt: v.number(),
+  }).index("by_storageId", ["storageId"]),
+
   // Fixed-window counters for payment and bank lookups, per user.
   paymentRateLimits: defineTable({
     key: v.string(),

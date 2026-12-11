@@ -9,6 +9,7 @@ import { requireStaff } from "../lib/auth";
 import { BANKS, bankName } from "../lib/banks";
 import { normalizeNigerianPhone } from "../lib/phone";
 import { DAY } from "../lib/settings";
+import { validateImageUpload } from "../lib/uploads";
 import { riderIdType, riderVehicle } from "../schema";
 
 // A rider's jobs: lined up at the farm (the farm only accepts since 22 Nov
@@ -277,6 +278,14 @@ export const saveProfile = mutation({
     const rider = await ctx.db.get("riders", args.riderId);
     if (rider === null) throw new ConvexError({ code: "NOT_FOUND" });
     const patch: Partial<Doc<"riders">> = {};
+    // New photos pass the same check as every other upload: photos only, under
+    // 10 MB, and recorded as used so the daily clean-up keeps them (audit SEC-08)
+    if (args.photoStorageId !== undefined && args.photoStorageId !== rider.photoStorageId) {
+      await validateImageUpload(ctx, args.photoStorageId);
+    }
+    if (args.idPhotoStorageId !== undefined && args.idPhotoStorageId !== rider.idPhotoStorageId) {
+      await validateImageUpload(ctx, args.idPhotoStorageId);
+    }
     if (args.photoStorageId !== undefined) patch.photoStorageId = args.photoStorageId;
     if (args.idPhotoStorageId !== undefined) patch.idPhotoStorageId = args.idPhotoStorageId;
     if (args.homeAddress !== undefined) patch.homeAddress = optionalText(args.homeAddress, 200);

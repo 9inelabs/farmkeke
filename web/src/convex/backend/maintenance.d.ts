@@ -21,6 +21,14 @@ export declare const backfillOrderCounts: import("convex/server").RegisteredMuta
     status: "awaiting_verification" | "awaiting_payment" | "placed" | "paid" | "accepted" | "preparing" | "ready_for_rider" | "out_for_delivery" | "with_rider" | "at_pickup_point" | "ready_for_collection" | "delivered" | "collected" | "completed" | "declined" | "expired" | "cancelled" | "disputed";
     count: number;
 }>>;
+/** Cron (daily): deletes unclaimed uploads at least a day old, uploaded since tracking began. */
+export declare const pruneUnusedUploads: import("convex/server").RegisteredMutation<"internal", {
+    cursor?: string | null | undefined;
+    now?: number | undefined;
+}, Promise<{
+    checked: number;
+    deleted: number;
+}>>;
 /** Cron (daily, audit SEC-10): deletes rate-limit rows whose window ended long ago. */
 export declare const pruneRateLimits: import("convex/server").RegisteredMutation<"internal", {}, Promise<{
     deleted: number;

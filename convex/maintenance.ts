@@ -67,6 +67,49 @@ export const backfillOrderCounts = internalMutation({
   },
 });
 
+// Audit SEC-07 and SEC-08: uploads that never got attached to anything (the
+// app closed mid-way, or the file was refused) are deleted after a day.
+const UNUSED_UPLOAD_AGE_MS = 24 * 3_600_000;
+// How far back each run looks; older unclaimed files were handled by earlier runs
+const UNUSED_UPLOAD_WINDOW_MS = 7 * 24 * 3_600_000;
+// Set on the first run: files uploaded before claims were recorded are never touched
+const UPLOAD_TRACKING_SINCE = "uploads-tracking-since";
+
+/** Cron (daily): deletes unclaimed uploads at least a day old, uploaded since tracking began. */
+export const pruneUnusedUploads = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())), now: v.optional(v.number()) },
+  returns: v.object({ checked: v.number(), deleted: v.number() }),
+  handler: async (ctx, args) => {
+    // One run pages through the window with the same "now"
+    const now = args.now ?? Date.now();
+    const since = await ctx.db.query("counters").withIndex("by_name", (q) => q.eq("name", UPLOAD_TRACKING_SINCE)).unique();
+    if (since === null) {
+      // First run after this code was deployed: start the clock now
+      await ctx.db.insert("counters", { name: UPLOAD_TRACKING_SINCE, value: now });
+      return { checked: 0, deleted: 0 };
+    }
+    const from = Math.max(since.value, now - UNUSED_UPLOAD_WINDOW_MS);
+    const page = await ctx.db.system
+      .query("_storage")
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", from).lt("_creationTime", now - UNUSED_UPLOAD_AGE_MS))
+      .paginate({ cursor: args.cursor ?? null, numItems: 200 });
+    const files = page.page;
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.maintenance.pruneUnusedUploads, { cursor: page.continueCursor, now });
+    let deleted = 0;
+    for (const file of files) {
+      const claimed = await ctx.db
+        .query("fileClaims")
+        .withIndex("by_storageId", (q) => q.eq("storageId", file._id))
+        .first();
+      if (claimed === null) {
+        await ctx.storage.delete(file._id);
+        deleted++;
+      }
+    }
+    return { checked: files.length, deleted };
+  },
+});
+
 // Every rate-limit window is an hour or less, so a row untouched for 2 days is spent
 const RATE_LIMIT_KEEP_MS = 2 * 24 * 3_600_000;
 

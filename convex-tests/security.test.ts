@@ -355,6 +355,37 @@ test("uploads: SVG and other non-photo files are refused", async () => {
   await as(t, s.farmerA).mutation(api.listings.savePhotos, { listingId: s.tomatoes, photoIds: [jpeg] });
 });
 
+test("unused uploads: refused and abandoned files go after a day; attached and older ones stay (SEC-07, SEC-08)", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const store = (body: BlobPart, type: string) =>
+    t.run(async (ctx) => {
+      const id = await ctx.storage.store(new Blob([body], { type }));
+      await (ctx.db as any).patch(id, { contentType: type });
+      return id;
+    });
+  const exists = (id: any) => t.run(async (ctx) => (await ctx.db.system.get("_storage", id)) !== null);
+  // A file from before tracking began is never touched
+  const before = await store(new Uint8Array([1]), "image/jpeg");
+  vi.setSystemTime(Date.now() + 1000);
+  expect(await t.mutation(internal.maintenance.pruneUnusedUploads, {})).toEqual({ checked: 0, deleted: 0 });
+  vi.setSystemTime(Date.now() + 1000);
+  // Refused (the error undoes the delete), abandoned, and attached
+  const svg = await store("<svg/>", "image/svg+xml");
+  await expect(as(t, s.farmerA).mutation(api.listings.savePhotos, { listingId: s.tomatoes, photoIds: [svg] })).rejects.toThrow(/UPLOAD_NOT_IMAGE/);
+  const abandoned = await store(new Uint8Array([2]), "image/jpeg");
+  const jpeg = await store(new Uint8Array([0xff, 0xd8, 0xff]), "image/jpeg");
+  await as(t, s.farmerA).mutation(api.listings.savePhotos, { listingId: s.tomatoes, photoIds: [jpeg] });
+  // Not yet a day old
+  expect(await t.mutation(internal.maintenance.pruneUnusedUploads, {})).toMatchObject({ deleted: 0 });
+  vi.setSystemTime(Date.now() + 25 * 3_600_000);
+  expect(await t.mutation(internal.maintenance.pruneUnusedUploads, {})).toEqual({ checked: 3, deleted: 2 });
+  expect(await exists(svg)).toBe(false);
+  expect(await exists(abandoned)).toBe(false);
+  expect(await exists(jpeg)).toBe(true);
+  expect(await exists(before)).toBe(true);
+});
+
 test("abuse caps: texts across all numbers, reset emails per address, upload links per person", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);

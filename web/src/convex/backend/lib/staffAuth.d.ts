@@ -1111,6 +1111,22 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
         searchIndexes: {};
         vectorIndexes: {};
     };
+    fileClaims: {
+        document: {
+            _id: import("convex/values").GenericId<"fileClaims">;
+            _creationTime: number;
+            storageId: import("convex/values").GenericId<"_storage">;
+            claimedAt: number;
+        };
+        fieldPaths: ("_creationTime" | "storageId" | "claimedAt") | "_id";
+        indexes: {
+            by_storageId: ["storageId", "_creationTime"];
+            by_id: ["_id"];
+            by_creation_time: ["_creationTime"];
+        };
+        searchIndexes: {};
+        vectorIndexes: {};
+    };
     paymentRateLimits: {
         document: {
             _id: import("convex/values").GenericId<"paymentRateLimits">;

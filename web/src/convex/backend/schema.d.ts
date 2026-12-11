@@ -1373,6 +1373,15 @@ declare const _default: import("convex/server").SchemaDefinition<{
         by_checkoutId: ["checkoutId", "_creationTime"];
         by_status: ["status", "_creationTime"];
     }, {}, {}>;
+    fileClaims: import("convex/server").TableDefinition<import("convex/values").VObject<{
+        storageId: import("convex/values").GenericId<"_storage">;
+        claimedAt: number;
+    }, {
+        storageId: import("convex/values").VId<import("convex/values").GenericId<"_storage">, "required">;
+        claimedAt: import("convex/values").VFloat64<number, "required">;
+    }, "required", "storageId" | "claimedAt">, {
+        by_storageId: ["storageId", "_creationTime"];
+    }, {}, {}>;
     paymentRateLimits: import("convex/server").TableDefinition<import("convex/values").VObject<{
         key: string;
         count: number;

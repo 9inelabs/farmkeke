@@ -506,7 +506,12 @@ test("areas, order rules, rider profiles and review, and finding orders", async 
   expect((await ops.query(api.admin.riders.get, { riderId }))!.missing).toEqual(["vehicle"]);
   await ops.mutation(api.admin.riders.saveProfile, { riderId, vehicleType: "motorbike", plateNumber: "abc-123-xy", reason: "x" });
   expect((await ops.query(api.admin.riders.get, { riderId }))!.missing).toEqual(["bike model"]);
-  const photo = await t.run(async (ctx) => ctx.storage.store(new Blob(["x"], { type: "image/png" })));
+  // convex-test doesn't record a stored file's type (real uploads do), so set it here
+  const photo = await t.run(async (ctx) => {
+    const id = await ctx.storage.store(new Blob(["x"], { type: "image/png" }));
+    await (ctx.db as any).patch(id, { contentType: "image/png" });
+    return id;
+  });
   await expect(
     ops.mutation(api.admin.riders.saveProfile, { riderId, bankCode: "058", accountNumber: "123", accountName: "Emeka", reason: "x" }),
   ).rejects.toThrow(/INVALID_ACCOUNT_NUMBER/);
