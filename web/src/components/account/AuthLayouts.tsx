@@ -93,7 +93,9 @@ export function AuthPanel({ side, photo, className }: { side: "signin" | "signup
           </div>
           <div className="relative flex max-w-[380px] flex-col gap-3">
             <div className="flex items-center gap-3 rounded-2xl bg-[rgba(20,42,14,0.55)] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] backdrop-blur-md">
-              <span className="size-12 flex-none rounded-xl bg-[#F6E3DC]" />
+              <span className="relative size-12 flex-none overflow-hidden rounded-xl bg-[#F6E3DC]">
+                <Image src="/photos/tomatoes-tile.jpg" alt="" fill sizes="48px" className="object-cover" />
+              </span>
               <div className="flex-1">
                 <div className="text-sm font-semibold">Fresh tomatoes</div>
                 <div className="text-xs text-on-forest">Okafor Farms · Harvested today</div>
