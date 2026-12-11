@@ -6,15 +6,15 @@
 import { useMutation, useQuery } from "convex/react";
 import { useCallback } from "react";
 import { api } from "@/convex/api";
-import type { ContactDefaults, OrderRow } from "@/convex/returns/checkout";
+
 import { useViewer } from "@/lib/auth";
 import { pendingClaimToken, saveClaimSnapshot, saveClaimToken } from "./claim";
 
 export function usePrepareGuestClaim() {
   const { status } = useViewer();
   const guest = status === "guest";
-  const orders = useQuery(api.orders.consumer.list, guest ? {} : "skip") as OrderRow[] | undefined;
-  const contact = useQuery(api.checkout.contactDefaults, guest ? {} : "skip") as ContactDefaults | undefined;
+  const orders = useQuery(api.orders.consumer.list, guest ? {} : "skip");
+  const contact = useQuery(api.checkout.contactDefaults, guest ? {} : "skip");
   const start = useMutation(api.orders.consumer.startGuestClaim);
 
   return useCallback(async () => {

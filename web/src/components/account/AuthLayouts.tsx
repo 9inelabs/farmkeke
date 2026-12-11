@@ -46,7 +46,7 @@ export function AuthSplit({ children, side }: { children: ReactNode; side: "sign
 
 /** The panel with the photo staff set in the Admin Portal (A-87); plain until one is set. */
 function LivePanel({ side }: { side: "signin" | "signup" }) {
-  const photos = useQuery(api.sitePhotos.auth, {}) as Record<"signin" | "signup", PanelPhoto | null> | undefined;
+  const photos = useQuery(api.sitePhotos.auth, {});
   return <AuthPanel side={side} photo={photos?.[side] ?? null} className="m:hidden" />;
 }
 

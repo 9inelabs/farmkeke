@@ -8,7 +8,7 @@ import { FocusMissing, FocusSkeleton, OrdersLink } from "@/components/orders/Foc
 import { dayTime } from "@/components/orders/format";
 import { ButtonLink } from "@/components/ui/Button";
 import { api, type Id } from "@/convex/api";
-import type { DisputeDetail } from "@/convex/returns/orders";
+
 import { useViewer } from "@/lib/auth";
 import { plural } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -16,10 +16,7 @@ import { routes } from "@/lib/routes";
 export function ProblemSentView({ orderId }: { orderId: string }) {
   const { isLoading } = useConvexAuth();
   const { status } = useViewer();
-  const d = useQuery(api.disputes.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> }) as
-    | DisputeDetail
-    | null
-    | undefined;
+  const d = useQuery(api.disputes.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> });
   if (d === undefined) return <FocusSkeleton orderId={orderId} />;
   if (d === null) return <FocusMissing orderId={orderId} />;
   const units = d.items.reduce((s, it) => s + it.quantity, 0);

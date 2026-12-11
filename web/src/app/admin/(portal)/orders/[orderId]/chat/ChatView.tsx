@@ -9,12 +9,12 @@ import { Notice, PageHeader, Panel, TableSkeleton } from "@/components/admin/ui"
 import { Button } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { ChatInfo, ChatMessage } from "@/convex/returns/adminCare";
+import type { ChatMessage } from "@/convex/returns/adminCare";
 import { displayPhone } from "@/lib/format";
 
 export function ChatView({ orderId }: { orderId: string }) {
   const id = orderId as Id<"orders">;
-  const info = useQuery(admin.chat.get, { orderId: id }) as ChatInfo | null | undefined;
+  const info = useQuery(admin.chat.get, { orderId: id });
   const { results, status, loadMore } = usePaginatedQuery(admin.chat.messages, { orderId: id }, { initialNumItems: 50 });
   if (info === undefined) return <TableSkeleton />;
   if (info === null) {

@@ -65,7 +65,7 @@ const ITEMS_RE = /^\d+ × /;
 const itemsText = (summary: string) => summary.replace(ITEMS_RE, "");
 
 function Orders() {
-  const orders = useQuery(api.orders.consumer.list, {}) as OrderRow[] | undefined;
+  const orders = useQuery(api.orders.consumer.list, {});
   const [tab, setTab] = useState<"active" | "past">("active");
   const [now] = useState(() => Date.now());
 

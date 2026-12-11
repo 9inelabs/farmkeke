@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { MemberDetail, RoleRow } from "@/convex/returns/admin";
+
 import { dateTime, displayPhone } from "@/lib/format";
 
 type Dialog = "approve" | "info" | "reject" | "role" | "remove" | "restore" | null;
@@ -23,9 +23,9 @@ type Dialog = "approve" | "info" | "reject" | "role" | "remove" | "restore" | nu
 export function MemberView({ memberId }: { memberId: string }) {
   const me = useStaff();
   const id = memberId as Id<"staffMembers">;
-  const member = useQuery(admin.staff.getMember, { memberId: id }) as MemberDetail | null | undefined;
+  const member = useQuery(admin.staff.getMember, { memberId: id });
   const canManage = me.can("staff.manage");
-  const roles = useQuery(admin.staff.listRoles, canManage ? {} : "skip") as RoleRow[] | undefined;
+  const roles = useQuery(admin.staff.listRoles, canManage ? {} : "skip");
   const approve = useMutation(admin.staff.approve);
   const reject = useMutation(admin.staff.reject);
   const requestInfo = useMutation(admin.staff.requestInfo);

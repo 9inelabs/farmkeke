@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { RiderRow, ServiceArea, Vehicle } from "@/convex/returns/adminOps";
+import type { RiderRow, Vehicle } from "@/convex/returns/adminOps";
 import { displayPhone } from "@/lib/format";
 import { AreaChecklist } from "./AreaChecklist";
 
@@ -64,8 +64,8 @@ export function RidersView() {
   const me = useStaff();
   const router = useRouter();
   const [dayStart] = useState(startOfToday);
-  const riders = useQuery(admin.riders.list, { dayStart }) as RiderRow[] | undefined;
-  const areas = useQuery(admin.areas.listAllServiceAreas, {}) as ServiceArea[] | undefined;
+  const riders = useQuery(admin.riders.list, { dayStart });
+  const areas = useQuery(admin.areas.listAllServiceAreas, {});
   const create = useMutation(admin.riders.create);
   const [tab, setTab] = useState<Tab>("active");
   const [adding, setAdding] = useState(false);

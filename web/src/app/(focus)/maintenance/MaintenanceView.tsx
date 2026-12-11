@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { MAINTENANCE_FROM_KEY } from "@/components/system/MaintenanceGate";
 import { api } from "@/convex/api";
-import type { AppConfig } from "@/convex/returns/system";
+
 import { LAGOS_TZ } from "@/lib/format";
 import { Reveal } from "@/lib/motion";
 import { routes } from "@/lib/routes";
@@ -48,7 +48,7 @@ function useReturnTo() {
 }
 
 export function MaintenanceView() {
-  const config = useQuery(api.appConfig.get, {}) as AppConfig | null | undefined;
+  const config = useQuery(api.appConfig.get, {});
   const returnTo = useReturnTo();
   const ended = config !== undefined && config?.maintenanceActive !== true;
 

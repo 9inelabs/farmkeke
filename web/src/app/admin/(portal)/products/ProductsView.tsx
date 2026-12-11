@@ -10,7 +10,7 @@ import { adminRoutes } from "@/components/admin/routes";
 import { DataTable, FilterTabs, LoadMore, PageHeader, Panel, Photo, SearchField, StatusBadge, TableSkeleton, type Column } from "@/components/admin/ui";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { Category, ListingRow, ListingStatus } from "@/convex/returns/adminFarms";
+import type { ListingRow, ListingStatus } from "@/convex/returns/adminFarms";
 import { dayMonth } from "@/lib/format";
 
 const columns: Column<ListingRow>[] = [
@@ -45,7 +45,7 @@ export function ProductsView() {
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
   const q = useDebounced(search.trim());
-  const categories = useQuery(admin.catalog.listAllCategories, {}) as Category[] | undefined;
+  const categories = useQuery(admin.catalog.listAllCategories, {});
   const { results, status, loadMore } = usePaginatedQuery(
     admin.listings.list,
     {

@@ -14,7 +14,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { PasswordField, PhoneField, TextArea, TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import { errorCode } from "@/lib/auth";
-import type { AdminMe } from "@/convex/returns/admin";
+
 import { adminError } from "./errors";
 import { adminRoutes, safeAdminNext } from "./routes";
 import { Notice } from "./ui";
@@ -205,7 +205,7 @@ export function SignInForm() {
   const params = useSearchParams();
   const next = useNext();
   const { isLoading } = useConvexAuth();
-  const me = useQuery(admin.access.me, isLoading ? "skip" : {}) as AdminMe | undefined;
+  const me = useQuery(admin.access.me, isLoading ? "skip" : {});
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [step, setStep] = useState<"password" | "code">("password");

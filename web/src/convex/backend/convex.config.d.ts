@@ -1,0 +1,23 @@
+declare const app: import("convex/server").AppDefinition<{
+    JWT_PRIVATE_KEY: import("convex/values").VString<string | undefined, "optional">;
+    JWKS: import("convex/values").VString<string | undefined, "optional">;
+    SITE_URL: import("convex/values").VString<string | undefined, "optional">;
+    AUTH_RESEND_KEY: import("convex/values").VString<string | undefined, "optional">;
+    AUTH_EMAIL_FROM: import("convex/values").VString<string | undefined, "optional">;
+    AUTH_DEV_LOG_EMAILS: import("convex/values").VString<string | undefined, "optional">;
+    PAYSTACK_SECRET_KEY: import("convex/values").VString<string | undefined, "optional">;
+    PAYSTACK_PUBLIC_KEY: import("convex/values").VString<string | undefined, "optional">;
+    PAYMENTS_TEST_STEP: import("convex/values").VString<string | undefined, "optional">;
+    WEBSITE_URL: import("convex/values").VString<string | undefined, "optional">;
+    ADMIN_URL: import("convex/values").VString<string | undefined, "optional">;
+    EMAIL_ASSETS_URL: import("convex/values").VString<string | undefined, "optional">;
+    EMAIL_REPLY_TO: import("convex/values").VString<string | undefined, "optional">;
+    TERMII_API_KEY: import("convex/values").VString<string | undefined, "optional">;
+    TERMII_SENDER_ID: import("convex/values").VString<string | undefined, "optional">;
+    TERMII_BASE_URL: import("convex/values").VString<string | undefined, "optional">;
+    TERMII_CHANNEL: import("convex/values").VString<string | undefined, "optional">;
+    SMS_ENABLED: import("convex/values").VString<string | undefined, "optional">;
+    TERMII_WEBHOOK_KEY: import("convex/values").VString<string | undefined, "optional">;
+    TERMII_WEBHOOK_SECRET: import("convex/values").VString<string | undefined, "optional">;
+}>;
+export default app;

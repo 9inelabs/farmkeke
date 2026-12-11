@@ -33,7 +33,7 @@ type Dialog = { kind: "new" } | { kind: "edit" | "types" | "hide"; category: Cat
 export function CategoriesView() {
   const me = useStaff();
   const canEdit = me.can("catalog.manage");
-  const categories = useQuery(admin.catalog.listAllCategories, {}) as Category[] | undefined;
+  const categories = useQuery(admin.catalog.listAllCategories, {});
   const create = useMutation(admin.catalog.createCategory);
   const update = useMutation(admin.catalog.updateCategory);
   const setSubtypes = useMutation(admin.catalog.setSubtypes);

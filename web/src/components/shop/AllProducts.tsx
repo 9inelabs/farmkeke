@@ -15,7 +15,7 @@ export const ALL_PAGE = 40;
 
 export function AllProducts({ initial }: { initial: CollectionListings | null }) {
   const [limit, setLimit] = useState(ALL_PAGE);
-  const live = useQuery(api.storefront.collection, { kind: "fresh", today: todayInLagos(), limit }) as CollectionListings | undefined;
+  const live = useQuery(api.storefront.collection, { kind: "fresh", today: todayInLagos(), limit });
   // Keep what's on screen while the next page loads
   const [last, setLast] = useState<CollectionListings | null>(initial);
   if (live !== undefined && live !== last) setLast(live);

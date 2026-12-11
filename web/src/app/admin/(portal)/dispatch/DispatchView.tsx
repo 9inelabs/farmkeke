@@ -170,7 +170,7 @@ function Card({ row, riders, actions }: { row: BoardRow; riders: Rider[]; action
           <span className="flex flex-wrap gap-1.5">
             <span className="badge b-grey">{row.fulfilment === "delivery" ? "Delivery" : "Pickup at farm"}</span>
             {row.fulfilment === "delivery" && !row.paid ? <span className="badge b-err">Not paid</span> : null}
-            {row.late ? <span className="badge b-err">{LATE[row.late]}</span> : null}
+            {row.late ? <span className="badge b-err">{LATE[row.late] ?? row.late}</span> : null}
           </span>
         </div>
         {bill ? <span className={`badge ${bill.tone} self-start`}>{bill.text}</span> : null}
@@ -257,7 +257,7 @@ function Card({ row, riders, actions }: { row: BoardRow; riders: Rider[]; action
 export function DispatchView() {
   const me = useStaff();
   const now = useNow();
-  const board = useQuery(admin.dispatch.board, { now }) as Board | undefined;
+  const board = useQuery(admin.dispatch.board, { now });
   const assign = useMutation(admin.dispatch.assignRider);
   const recordStep = useMutation(admin.dispatch.recordStep);
   const setPrice = useMutation(admin.dispatch.setDeliveryPrice);

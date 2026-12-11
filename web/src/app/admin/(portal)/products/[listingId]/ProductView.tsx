@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextArea } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { ListingDetail } from "@/convex/returns/adminFarms";
+
 import { dateTime, naira } from "@/lib/format";
 
 const EVENT: Record<string, string> = {
@@ -47,7 +47,7 @@ function eventNote(details?: string) {
 export function ProductView({ listingId }: { listingId: string }) {
   const me = useStaff();
   const id = listingId as Id<"listings">;
-  const data = useQuery(admin.listings.get, { listingId: id }) as ListingDetail | null | undefined;
+  const data = useQuery(admin.listings.get, { listingId: id });
   const approve = useMutation(admin.listings.approve);
   const sendBack = useMutation(admin.listings.sendBack);
   const unpublish = useMutation(admin.listings.unpublish);

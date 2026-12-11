@@ -21,7 +21,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { PhoneField, TextField } from "@/components/ui/Field";
 import { api } from "@/convex/api";
-import type { ContactDefaults } from "@/convex/returns/checkout";
+
 import { useViewer } from "@/lib/auth";
 import { routes } from "@/lib/routes";
 
@@ -42,7 +42,7 @@ function ContactForm() {
   const router = useRouter();
   const { status } = useViewer();
   const { quote, lines } = useQuote();
-  const defaults = useQuery(api.checkout.contactDefaults, {}) as ContactDefaults | undefined;
+  const defaults = useQuery(api.checkout.contactDefaults, {});
   const [form, setForm] = useState(() => draft.get().contact);
   const [errors, setErrors] = useState<Errors>({});
   const nameRef = useRef<HTMLInputElement>(null);

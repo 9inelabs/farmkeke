@@ -15,7 +15,7 @@ import { SelectField, TextField } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { api, type Id } from "@/convex/api";
 import type { SavedAddress } from "@/convex/returns/account";
-import type { ServiceArea } from "@/convex/returns/common";
+
 import { area as chosenArea } from "@/lib/area";
 import { errorCode, useViewer } from "@/lib/auth";
 import { displayPhone } from "@/lib/format";
@@ -88,7 +88,7 @@ function useMigrateLocalExtras(list: SavedAddress[] | undefined) {
 }
 
 function Addresses() {
-  const list = useQuery(api.addresses.list, {}) as SavedAddress[] | undefined;
+  const list = useQuery(api.addresses.list, {});
   const { viewer } = useViewer();
   useMigrateLocalExtras(list);
   const update = useMutation(api.addresses.update);
@@ -233,7 +233,7 @@ type Errors = Partial<Record<"street" | "landmark" | "area" | "form", string>>;
 function AddressModal({ address, first, onClose }: { address: SavedAddress | null; first: boolean; onClose: () => void }) {
   const create = useMutation(api.addresses.create);
   const update = useMutation(api.addresses.update);
-  const states = useQuery(api.areas.listServedStates, {}) as string[] | undefined;
+  const states = useQuery(api.areas.listServedStates, {});
   const [label, setLabel] = useState<Label>(address?.label ?? "home");
   const [street, setStreet] = useState(address?.street ?? "");
   const [landmark, setLandmark] = useState(address?.landmark ?? "");
@@ -251,7 +251,7 @@ function AddressModal({ address, first, onClose }: { address: SavedAddress | nul
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const shownState = state ?? states?.[0] ?? null;
-  const areas = useQuery(api.areas.listServiceAreas, shownState ? { state: shownState } : "skip") as ServiceArea[] | undefined;
+  const areas = useQuery(api.areas.listServiceAreas, shownState ? { state: shownState } : "skip");
 
   // "Set pin": open the map at the saved pin, your location, or the area, then drag the pin.
   const setPinHere = () => {

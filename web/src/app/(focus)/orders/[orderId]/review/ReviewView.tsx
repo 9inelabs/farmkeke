@@ -23,7 +23,7 @@ const TAGS = ["Fresh", "Well packed", "On time", "Good value", "Friendly farmer"
 
 export function ReviewView({ orderId }: { orderId: string }) {
   const { isLoading } = useConvexAuth();
-  const data = useQuery(api.reviews.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> }) as ReviewForOrder | undefined;
+  const data = useQuery(api.reviews.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> });
   if (data === undefined) return <FocusSkeleton orderId={orderId} width={640} />;
   return (
     <FocusShell orderId={orderId} width={640} className="px-5 pt-8 pb-16">

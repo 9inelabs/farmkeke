@@ -11,7 +11,7 @@ import { Facts, Notice, PageHeader, Panel, ReasonDialog, TableSkeleton } from "@
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
-import type { Rules } from "@/convex/returns/adminOps";
+
 import { dateTime } from "@/lib/format";
 
 const RULES = [
@@ -27,7 +27,7 @@ const pct = (bps: number) => `${(bps / 100).toLocaleString("en-NG", { maximumFra
 
 export function RulesView() {
   const me = useStaff();
-  const raw = useQuery(admin.fees.get, {}) as Rules | undefined;
+  const raw = useQuery(admin.fees.get, {});
   // An older backend doesn't send the decision time yet: show the default
   const rules = raw && { ...raw, disputeDecideHours: raw.disputeDecideHours ?? raw.defaults.disputeDecideHours };
   const setRules = useMutation(admin.fees.setRules);

@@ -649,7 +649,7 @@ export function toChatMessage(raw: unknown, i: number): ChatMessage | null {
   };
 }
 
-export type ChatThreadView = { farmName?: string; replyNote?: string; unread: number };
+export type ChatThreadView = { farmName?: string; replyNote?: string | null; unread: number };
 
 export function toChatThread(raw: unknown): ChatThreadView | null {
   if (!isObj(raw)) return null;
@@ -755,7 +755,7 @@ export type ReviewForOrder = {
   deliveredAt: number | null;
   items: Array<{ name: string; quantity: number; imageUrl: string | null }>;
   canReview: boolean;
-  review: { rating: number; tags: string[]; comment?: string } | null;
+  review: { rating: number; tags: string[]; comment?: string | null } | null;
 } | null;
 
 /** chat.thread (convex/chat.ts) */
@@ -776,7 +776,7 @@ export type ChatThread = {
   };
   counterpart: { kind: "farm" | "shopper"; name: string; photoUrl: string | null };
   /** Not sent yet ("Usually replies within an hour"); see BUILD-STATUS backend gaps. */
-  replyNote?: string;
+  replyNote?: string | null;
 } | null;
 
 /** chat.messages page item */

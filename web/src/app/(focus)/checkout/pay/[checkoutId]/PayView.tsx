@@ -23,7 +23,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { api, type Id } from "@/convex/api";
 import type { CheckoutForPay, PaymentStart } from "@/convex/returns/checkout";
-import type { PaymentsConfig } from "@/convex/returns/common";
+
 import { errorCode, useEnsureIdentity } from "@/lib/auth";
 import { dateTime, naira } from "@/lib/format";
 import { Reveal } from "@/lib/motion";
@@ -90,19 +90,13 @@ export function PayView({ checkoutId: fromPath, payToken }: { checkoutId?: strin
   // Wait for the saved session (guest or account) before asking: the checkout
   // is only shown to the identity that placed it (or to a pay-link holder).
   const { isLoading: authLoading } = useConvexAuth();
-  const owned = useQuery(api.payments.checkout.get, authLoading || payToken || !fromPath ? "skip" : { checkoutId: fromPath }) as
-    | CheckoutForPay
-    | null
-    | undefined;
-  const billed = useQuery(api.payments.checkout.bill, authLoading || !payToken ? "skip" : { token: payToken }) as
-    | CheckoutForPay
-    | null
-    | undefined;
+  const owned = useQuery(api.payments.checkout.get, authLoading || payToken || !fromPath ? "skip" : { checkoutId: fromPath });
+  const billed = useQuery(api.payments.checkout.bill, authLoading || !payToken ? "skip" : { token: payToken });
   const checkout = payToken ? billed : owned;
   const checkoutId = checkout?._id ?? fromPath ?? "";
   const isBill = !!payToken;
   const ensureIdentity = useEnsureIdentity();
-  const configQ = useQuery(api.payments.config.get, {}) as PaymentsConfig | undefined;
+  const configQ = useQuery(api.payments.config.get, {});
   const config = checkout?.payments ?? configQ;
   const start = useAction(api.payments.checkout.start);
   const verify = useAction(api.payments.checkout.verify);

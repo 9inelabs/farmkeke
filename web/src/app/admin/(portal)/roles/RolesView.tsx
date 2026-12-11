@@ -10,13 +10,13 @@ import { adminRoutes } from "@/components/admin/routes";
 import { PageHeader, TableSkeleton } from "@/components/admin/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
-import type { PermissionInfo, RoleRow } from "@/convex/returns/admin";
+
 import { plural } from "@/lib/format";
 
 export function RolesView() {
   const me = useStaff();
-  const roles = useQuery(admin.staff.listRoles, {}) as RoleRow[] | undefined;
-  const catalog = useQuery(admin.access.permissionCatalog, {}) as PermissionInfo[] | undefined;
+  const roles = useQuery(admin.staff.listRoles, {});
+  const catalog = useQuery(admin.access.permissionCatalog, {});
   const total = catalog?.length ?? 0;
   return (
     <>

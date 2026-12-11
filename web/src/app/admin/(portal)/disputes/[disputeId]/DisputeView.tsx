@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { Assignable, DisputeDetail } from "@/convex/returns/adminCare";
+
 import { dateTime, displayPhone, naira } from "@/lib/format";
 
 type Outcome = "released" | "refunded" | "split";
@@ -28,8 +28,8 @@ type Outcome = "released" | "refunded" | "split";
 export function DisputeView({ disputeId }: { disputeId: string }) {
   const me = useStaff();
   const id = disputeId as Id<"disputes">;
-  const d = useQuery(admin.disputes.get, { disputeId: id }) as DisputeDetail | null | undefined;
-  const staff = useQuery(admin.staff.assignable, { permission: "disputes.manage" }) as Assignable[] | undefined;
+  const d = useQuery(admin.disputes.get, { disputeId: id });
+  const staff = useQuery(admin.staff.assignable, { permission: "disputes.manage" });
   const markRead = useMutation(admin.disputes.markRead);
   const sendMessage = useMutation(admin.disputes.sendMessage);
   const addNote = useMutation(admin.disputes.addNote);

@@ -27,8 +27,8 @@ function ViewWithParams() {
 function View({ next }: { next: string | undefined }) {
   // Usually signed out by now; if the account is still known, show who it was.
   const { viewer } = useViewer();
-  const name = viewer && !viewer.isAnonymous ? viewer.name : undefined;
-  const email = viewer && !viewer.isAnonymous ? viewer.email : undefined;
+  const name = viewer && !viewer.isGuest ? viewer.name : undefined;
+  const email = viewer && !viewer.isGuest ? viewer.email : undefined;
 
   return (
     <>

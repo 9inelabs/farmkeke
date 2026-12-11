@@ -19,11 +19,3 @@ export type MessageRow = {
   sentBy: string;
   recipients: number;
 };
-
-export type MessageReach = {
-  people: number;
-  withPush: number;
-  /** More than the 5,000 counted */
-  capped: boolean;
-  person: { name: string | null; phone: string | null; email: string | null } | null;
-};

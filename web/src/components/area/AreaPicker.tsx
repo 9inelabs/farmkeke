@@ -68,9 +68,7 @@ async function placeName(latitude: number, longitude: number): Promise<{ place: 
 function useBackfillPosition() {
   const chosen = area.use();
   const missing = chosen !== null && typeof chosen.latitude !== "number";
-  const areas = useQuery(api.areas.listServiceAreas, missing && chosen ? { state: chosen.state } : "skip") as
-    | ServiceArea[]
-    | undefined;
+  const areas = useQuery(api.areas.listServiceAreas, missing && chosen ? { state: chosen.state } : "skip");
   useEffect(() => {
     if (!missing || !areas || !chosen) return;
     const match = areas.find((a) => a._id === chosen.id);
@@ -93,9 +91,9 @@ export function AreaPicker() {
   const [locError, setLocError] = useState<string>();
   useBackfillPosition();
 
-  const states = useQuery(api.areas.listServedStates, open ? {} : "skip") as string[] | undefined;
+  const states = useQuery(api.areas.listServedStates, open ? {} : "skip");
   const state = stateSel ?? chosen?.state ?? states?.[0];
-  const areas = useQuery(api.areas.listServiceAreas, open && state ? { state } : "skip") as ServiceArea[] | undefined;
+  const areas = useQuery(api.areas.listServiceAreas, open && state ? { state } : "skip");
 
   const close = () => {
     areaPicker.close();

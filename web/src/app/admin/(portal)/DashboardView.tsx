@@ -54,14 +54,14 @@ const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frid
 export function DashboardView() {
   const me = useStaff();
   const [dayStart] = useState(() => new Date().setHours(0, 0, 0, 0));
-  const stats = useQuery(admin.dashboard.stats, me.can("dashboard.view") ? { dayStart } : "skip") as Stats | undefined;
-  const pending = useQuery(admin.staff.pendingCount, me.can("staff.view") ? {} : "skip") as number | undefined;
-  const alerts = useQuery(admin.staff.unreadAlerts, {}) as number | undefined;
+  const stats = useQuery(admin.dashboard.stats, me.can("dashboard.view") ? { dayStart } : "skip");
+  const pending = useQuery(admin.staff.pendingCount, me.can("staff.view") ? {} : "skip");
+  const alerts = useQuery(admin.staff.unreadAlerts, {});
   const farmerApps = useQuery(admin.farmerRequests.counts, me.can("farmers.view") ? {} : "skip") as { submitted: number } | undefined;
-  const review = useQuery(admin.listings.queueCount, me.can("listings.view") ? {} : "skip") as number | undefined;
-  const disputes = useQuery(admin.disputes.openCount, me.can("disputes.view") ? {} : "skip") as number | undefined;
-  const support = useQuery(admin.support.openCount, me.can("support.view") ? {} : "skip") as number | undefined;
-  const riders = useQuery(admin.riders.pendingCount, me.can("riders.view") ? {} : "skip") as number | undefined;
+  const review = useQuery(admin.listings.queueCount, me.can("listings.view") ? {} : "skip");
+  const disputes = useQuery(admin.disputes.openCount, me.can("disputes.view") ? {} : "skip");
+  const support = useQuery(admin.support.openCount, me.can("support.view") ? {} : "skip");
+  const riders = useQuery(admin.riders.pendingCount, me.can("riders.view") ? {} : "skip");
   const first = me.name.split(/\s+/)[0];
   const canDash = me.can("dashboard.view");
 

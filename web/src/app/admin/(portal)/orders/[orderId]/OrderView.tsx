@@ -19,8 +19,8 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextArea } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { LedgerEntry } from "@/convex/returns/adminMoney";
-import type { OrderDetail, RiderRow } from "@/convex/returns/adminOps";
+
+import type { OrderDetail } from "@/convex/returns/adminOps";
 import { clock, dateTime, displayPhone, naira } from "@/lib/format";
 
 const CANCELLABLE = [
@@ -53,11 +53,11 @@ const RIDER_STAGES = ["accepted", "preparing", "ready_for_rider", "out_for_deliv
 export function OrderView({ orderId }: { orderId: string }) {
   const me = useStaff();
   const id = orderId as Id<"orders">;
-  const o = useQuery(admin.orders.get, { orderId: id }) as OrderDetail | null | undefined;
+  const o = useQuery(admin.orders.get, { orderId: id });
   const canManage = me.can("orders.manage");
   const [dayStart] = useState(() => new Date().setHours(0, 0, 0, 0));
-  const riders = useQuery(admin.riders.list, canManage && me.can("riders.view") ? { dayStart } : "skip") as RiderRow[] | undefined;
-  const ledger = useQuery(admin.ledger.entries, me.can("money.view") ? { orderId: id } : "skip") as LedgerEntry[] | undefined;
+  const riders = useQuery(admin.riders.list, canManage && me.can("riders.view") ? { dayStart } : "skip");
+  const ledger = useQuery(admin.ledger.entries, me.can("money.view") ? { orderId: id } : "skip");
   const addNote = useMutation(admin.orders.addNote);
   const cancel = useMutation(admin.orders.cancel);
   const extend = useMutation(admin.orders.extendDeadline);

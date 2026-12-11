@@ -19,10 +19,7 @@ import { OrderSkeleton } from "../OrderView";
 
 export function DisputeView({ orderId }: { orderId: string }) {
   const { isLoading } = useConvexAuth();
-  const d = useQuery(api.disputes.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> }) as
-    | DisputeDetail
-    | null
-    | undefined;
+  const d = useQuery(api.disputes.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> });
   if (d === undefined) return <OrderSkeleton />;
   if (d === null)
     return (

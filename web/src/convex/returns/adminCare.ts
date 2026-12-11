@@ -1,7 +1,7 @@
 // Return shapes for the portal's customer-care screens (convex/admin/
 // consumers.ts, disputes.ts, support.ts, chat.ts).
 import type { Id } from "../api";
-import type { OrderDetail, OrderRow } from "./adminOps";
+import type { OrderDetail } from "./adminOps";
 
 export type AccountRow = {
   _id: Id<"users">;
@@ -13,15 +13,6 @@ export type AccountRow = {
   isStaff: boolean;
   farm: { _id: Id<"farms">; name: string } | null;
   blocked: boolean;
-};
-
-export type AccountDetail = {
-  user: { _id: Id<"users">; blockedAt?: number; blockReason?: string };
-  account: AccountRow;
-  addresses: { _id: string; label: string; street: string; landmark: string; areaName?: string; lga?: string; state?: string }[];
-  activity: { _id: string; _creationTime: number; action: string; reason: string; actorId: Id<"users"> }[];
-  orders: Omit<OrderRow, "consumerName" | "consumerPhone" | "riderId" | "disputeId" | "unconfirmedFlaggedAt">[];
-  signedInDevices: number;
 };
 
 export type DeletionRow = { _id: string; _creationTime: number; userId: string; status: "completed" | "waiting_for_orders"; completedAt?: number };
@@ -108,18 +99,4 @@ export type TicketRow = {
 
 export type SupportMessage = { _id: string; from: "user" | "staff"; mine: boolean; authorName: string | null; body: string; photos: string[]; at: number };
 
-export type ChatInfo = {
-  orderId: Id<"orders">;
-  number: string;
-  status: string;
-  conversationId: Id<"conversations"> | null;
-  shopper: { name: string; phone: string };
-  farm: { _id: Id<"farms">; name: string; phone: string } | null;
-  lastMessageAt: number | null;
-  consumerUnread: number;
-  farmerUnread: number;
-};
-
 export type ChatMessage = { _id: string; side: "shop" | "farm"; body: string; photos: string[]; at: number };
-
-export type Assignable = { userId: Id<"users">; name: string };

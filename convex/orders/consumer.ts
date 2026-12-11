@@ -108,7 +108,8 @@ export const list = query({
     return await Promise.all(
       orders.filter(visible).map(async (o) => {
         const row = await orderRow(ctx, o);
-        if (o.escrow !== "none" || !isActive(o)) return row;
+        // billReady is always present, so every row has the same shape (audit ADM-03)
+        if (o.escrow !== "none" || !isActive(o)) return { ...row, billReady: false };
         // Unpaid: "Bill ready" once the bill is out
         const checkout = await ctx.db.get("checkouts", o.checkoutId);
         return { ...row, billReady: checkout?.status === "awaiting_payment" };

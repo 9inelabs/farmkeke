@@ -22,11 +22,8 @@ const methodPhrase = (label: string) => label.replace(/^Your /, "").replace(/^\w
 export function RefundView({ orderId }: { orderId: string }) {
   const { isLoading } = useConvexAuth();
   const access = useOrder(orderId);
-  const refunds = useQuery(api.payments.refunds.forOrder, isLoading ? "skip" : { orderId }) as RefundRow[] | undefined;
-  const dispute = useQuery(api.disputes.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> }) as
-    | DisputeDetail
-    | null
-    | undefined;
+  const refunds = useQuery(api.payments.refunds.forOrder, isLoading ? "skip" : { orderId });
+  const dispute = useQuery(api.disputes.forOrder, isLoading ? "skip" : { orderId: orderId as Id<"orders"> });
   if (access.state === "loading" || refunds === undefined) return <FocusSkeleton orderId={orderId} width={720} />;
   if (access.state === "missing") return <FocusMissing orderId={orderId} />;
   const refund = refunds[refunds.length - 1];

@@ -26,7 +26,7 @@ type Channel = "sms" | "email";
 const row = "grid grid-cols-[minmax(0,1fr)_90px_90px] items-center gap-3 px-6 m:grid-cols-[minmax(0,1fr)_76px_76px] m:gap-2 m:px-4";
 
 function Notifications() {
-  const prefs = useQuery(api.notifications.preferences, { side: "shop" }) as NotificationPrefs | undefined;
+  const prefs = useQuery(api.notifications.preferences, { side: "shop" });
   const set = useMutation(api.notifications.setPreference).withOptimisticUpdate((store, args) => {
     const cur = store.getQuery(api.notifications.preferences, { side: "shop" }) as NotificationPrefs | undefined;
     if (!cur) return;

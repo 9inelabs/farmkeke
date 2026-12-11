@@ -113,17 +113,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   useIdleSignOut();
 
-  const alerts = useQuery(admin.staff.unreadAlerts, {}) as number | undefined;
-  const applications = useQuery(admin.staff.pendingCount, me.can("staff.view") ? {} : "skip") as number | undefined;
+  const alerts = useQuery(admin.staff.unreadAlerts, {});
+  const applications = useQuery(admin.staff.pendingCount, me.can("staff.view") ? {} : "skip");
   const farmerApps = useQuery(admin.farmerRequests.counts, me.can("farmers.view") ? {} : "skip") as
     | { submitted: number }
     | undefined;
-  const review = useQuery(admin.listings.queueCount, me.can("listings.view") ? {} : "skip") as number | undefined;
-  const ridersPending = useQuery(admin.riders.pendingCount, me.can("riders.view") ? {} : "skip") as number | undefined;
-  const disputes = useQuery(admin.disputes.openCount, me.can("disputes.view") ? {} : "skip") as number | undefined;
-  const support = useQuery(admin.support.openCount, me.can("support.view") ? {} : "skip") as number | undefined;
+  const review = useQuery(admin.listings.queueCount, me.can("listings.view") ? {} : "skip");
+  const ridersPending = useQuery(admin.riders.pendingCount, me.can("riders.view") ? {} : "skip");
+  const disputes = useQuery(admin.disputes.openCount, me.can("disputes.view") ? {} : "skip");
+  const support = useQuery(admin.support.openCount, me.can("support.view") ? {} : "skip");
   const money = useQuery(admin.money.overview, me.can("money.view") ? {} : "skip") as { refundsFailed: number; farmsWithProblem: number } | undefined;
-  const toPrice = useQuery(admin.dispatch.needsPriceCount, me.can("dispatch.manage") ? {} : "skip") as number | undefined;
+  const toPrice = useQuery(admin.dispatch.needsPriceCount, me.can("dispatch.manage") ? {} : "skip");
   const counts: Record<Badge, number> = {
     alerts: alerts ?? 0,
     applications: applications ?? 0,

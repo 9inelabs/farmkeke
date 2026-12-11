@@ -57,10 +57,6 @@ export type MemberRow = {
   invitePending: boolean;
 };
 
-export type MemberDetail = MemberRow & {
-  history: { _id: string; at: number; action: string; reason: string; by: string }[];
-};
-
 export type RoleRow = {
   _id: Id<"staffRoles">;
   key: string;

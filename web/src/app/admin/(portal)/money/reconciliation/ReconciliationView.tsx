@@ -19,7 +19,7 @@ type Pending = { kind: "refund" | "dismiss"; id: Reconciliation["mismatches"][nu
 
 export function ReconciliationView() {
   const me = useStaff();
-  const data = useQuery(admin.payments.reconciliation, {}) as Reconciliation | undefined;
+  const data = useQuery(admin.payments.reconciliation, {});
   const resolveMismatch = useMutation(admin.payments.resolveMismatch);
   const resolveUnmatched = useMutation(admin.payments.resolveUnmatched);
   const checkBanks = useAction(admin.payments.checkBankList);

@@ -36,7 +36,7 @@ function tagFor(item: FavoriteItem, today: string, yesterday: string, back: bool
 }
 
 function Saved() {
-  const items = useQuery(api.favorites.list, {}) as FavoriteItem[] | undefined;
+  const items = useQuery(api.favorites.list, {});
   const [now] = useState(() => Date.now());
   const today = todayInLagos(new Date(now));
   const yesterday = todayInLagos(new Date(now - 86_400_000));

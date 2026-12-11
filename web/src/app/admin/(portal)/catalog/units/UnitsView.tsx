@@ -23,7 +23,7 @@ const slugify = (s: string) =>
 export function UnitsView() {
   const me = useStaff();
   const canEdit = me.can("catalog.manage");
-  const units = useQuery(admin.catalog.listAllUnits, {}) as Unit[] | undefined;
+  const units = useQuery(admin.catalog.listAllUnits, {});
   const create = useMutation(admin.catalog.createUnit);
   const update = useMutation(admin.catalog.updateUnit);
   const [dialog, setDialog] = useState<Dialog>(null);

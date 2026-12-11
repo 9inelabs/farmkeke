@@ -81,7 +81,7 @@ function All() {
 
 function Attention() {
   const [now] = useState(() => Date.now());
-  const rows = useQuery(admin.orders.stuck, { now }) as OrderRow[] | undefined;
+  const rows = useQuery(admin.orders.stuck, { now });
   return (
     <Panel padded={false}>
       {rows === undefined ? (

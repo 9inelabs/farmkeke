@@ -74,9 +74,6 @@ export type Quote = {
   deliveryFeeLater?: boolean;
 };
 
-/** checkout.contactDefaults */
-export type ContactDefaults = { name: string | null; phone: string | null; email: string | null };
-
 /** checkout.place */
 export type PlaceResult = {
   checkoutId: string;

@@ -1,7 +1,6 @@
 // Return shapes for the portal's operations screens (convex/admin/areas.ts,
 // fees.ts, riders.ts, dispatch.ts, orders.ts).
 import type { Id } from "../api";
-import type { Hours } from "./adminFarms";
 
 export type ServiceArea = {
   _id: Id<"serviceAreas">;
@@ -15,20 +14,6 @@ export type ServiceArea = {
   latitude?: number;
   longitude?: number;
   radiusKm?: number;
-};
-
-export type Rules = {
-  commissionBps: number | null;
-  effectiveCommissionBps: number;
-  defaultCommissionBps: number;
-  commissionEffectiveAt: number | null;
-  farmerResponseHours: number;
-  unconfirmedAfterHours: number;
-  pickupHoldDays: number;
-  disputeReplyHours: number;
-  /** Older backends: absent (the default, 24, applies) */
-  disputeDecideHours?: number;
-  defaults: { farmerResponseHours: number; unconfirmedAfterHours: number; pickupHoldDays: number; disputeReplyHours: number; disputeDecideHours: number };
 };
 
 export type RiderReview = "pending" | "approved" | "rejected";
@@ -48,35 +33,6 @@ export type RiderRow = {
   serviceAreas: { _id: Id<"serviceAreas">; name: string }[];
   activeJobs: number;
   deliveriesToday: number;
-};
-
-export type RiderDetail = {
-  _id: Id<"riders">;
-  _creationTime: number;
-  name: string;
-  phone: string;
-  active: boolean;
-  serviceAreas: { _id: Id<"serviceAreas">; name: string }[];
-  homeAddress: string | null;
-  photoUrl: string | null;
-  idType: IdType | null;
-  idNumber: string | null;
-  idPhotoUrl: string | null;
-  vehicleType: Vehicle | null;
-  plateNumber: string | null;
-  bikeModel: string | null;
-  guarantor: { name: string; phone: string; address: string; relationship: string } | null;
-  bankCode: string | null;
-  bankName: string | null;
-  accountNumber: string | null;
-  accountName: string | null;
-  reviewStatus: RiderReview;
-  reviewNote: string | null;
-  reviewedAt: number | null;
-  reviewedBy: string | null;
-  missing: string[];
-  recentOrders: { _id: Id<"orders">; number: string; status: string; at: number }[];
-  history: { _id: string; _creationTime: number; action: string; reason: string; actorId: Id<"users"> }[];
 };
 
 export type Window = { day: string; from: string; to: string };
@@ -111,7 +67,8 @@ export type BoardRow = {
   arrivedAt: number | null;
   collectBy: number | null;
   deliveredAt: number | null;
-  late: "no_rider" | "collection_late" | "past_window" | "not_at_point" | "not_collected" | null;
+  // "no_rider" | "collection_late" | "past_window" | "not_at_point" | "not_collected"; the backend types it as a string
+  late: string | null;
   itemsTotalKobo: number;
   deliveryFeeKobo: number;
   deliveryPricedAt: number | null;

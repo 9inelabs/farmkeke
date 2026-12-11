@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { FarmDetail, FarmDocument, ListingRow } from "@/convex/returns/adminFarms";
+import type { FarmDocument, ListingRow } from "@/convex/returns/adminFarms";
 import { dateTime, displayPhone, naira } from "@/lib/format";
 
 type Dialog = "edit" | "trust" | "suspend" | null;
@@ -24,7 +24,7 @@ type Dialog = "edit" | "trust" | "suspend" | null;
 export function FarmView({ farmId }: { farmId: string }) {
   const me = useStaff();
   const id = farmId as Id<"farms">;
-  const data = useQuery(admin.farmers.get, { farmId: id }) as FarmDetail | null | undefined;
+  const data = useQuery(admin.farmers.get, { farmId: id });
   const products = usePaginatedQuery(admin.listings.list, me.can("listings.view") ? { farmId: id, status: "live" } : "skip", {
     initialNumItems: 10,
   });

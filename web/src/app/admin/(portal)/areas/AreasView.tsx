@@ -22,7 +22,7 @@ const num = (s: string) => (s.trim() === "" ? undefined : Number(s));
 export function AreasView() {
   const me = useStaff();
   const canEdit = me.can("areas.manage");
-  const areas = useQuery(admin.areas.listAllServiceAreas, {}) as ServiceArea[] | undefined;
+  const areas = useQuery(admin.areas.listAllServiceAreas, {});
   const create = useMutation(admin.areas.createServiceArea);
   const update = useMutation(admin.areas.updateServiceArea);
   const [dialog, setDialog] = useState<{ kind: "new" } | { kind: "edit" | "toggle"; area: ServiceArea } | null>(null);

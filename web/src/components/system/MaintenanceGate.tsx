@@ -9,7 +9,7 @@ import { useQuery } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { api } from "@/convex/api";
-import type { AppConfig } from "@/convex/returns/system";
+
 import { routes } from "@/lib/routes";
 
 /** sessionStorage key: the page the visitor was on when maintenance started. */
@@ -26,7 +26,7 @@ export function MaintenanceGate() {
 }
 
 function Gate() {
-  const config = useQuery(api.appConfig.get, {}) as AppConfig | null | undefined;
+  const config = useQuery(api.appConfig.get, {});
   const pathname = usePathname();
   const router = useRouter();
   const active = config?.maintenanceActive === true;

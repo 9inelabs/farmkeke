@@ -32,13 +32,13 @@ export type Viewer = {
  */
 export function useViewer() {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip") as Viewer | undefined;
+  const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
   const status: "loading" | "signed-out" | "guest" | "signed-in" =
     isLoading || (isAuthenticated && viewer === undefined)
       ? "loading"
       : !isAuthenticated || !viewer
         ? "signed-out"
-        : viewer.isAnonymous || viewer.isGuest
+        : viewer.isGuest
           ? "guest"
           : "signed-in";
   return { status, viewer: viewer ?? null };

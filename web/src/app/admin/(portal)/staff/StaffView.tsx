@@ -17,7 +17,7 @@ const IN_TAB: Record<Tab, MemberRow["status"][]> = {
 };
 
 export function StaffView() {
-  const rows = useQuery(admin.staff.listMembers, {}) as MemberRow[] | undefined;
+  const rows = useQuery(admin.staff.listMembers, {});
   const [tab, setTab] = useState<Tab>("applications");
   const count = (t: Tab) => (rows ?? []).filter((r) => IN_TAB[t].includes(r.status)).length;
   const shown = (rows ?? []).filter((r) => IN_TAB[tab].includes(r.status));

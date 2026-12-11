@@ -14,11 +14,9 @@ import { api } from "@/convex/api";
 import { plural } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
-type Linkable = { count: number; email: string | null; verified: boolean };
-
 export function GuestOrdersByEmail({ className = "" }: { className?: string }) {
   const router = useRouter();
-  const linkable = useQuery(api.orders.consumer.linkableGuestOrders, {}) as Linkable | undefined;
+  const linkable = useQuery(api.orders.consumer.linkableGuestOrders, {});
   const link = useMutation(api.orders.consumer.linkGuestOrdersByEmail);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);

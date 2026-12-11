@@ -13,7 +13,7 @@ import { ConfirmDialog, Notice, PageHeader } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextArea, TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
-import type { MessageLinkTo, MessageReach, MessageSide } from "@/convex/returns/adminMessages";
+import type { MessageLinkTo, MessageSide } from "@/convex/returns/adminMessages";
 
 const TITLE_MAX = 60;
 const BODY_MAX = 200;
@@ -96,7 +96,7 @@ export function NewMessageView() {
     side,
     audience,
     ...(audience === "one" ? { contact } : {}),
-  }) as MessageReach | undefined;
+  });
 
   const links = side === "farm" ? FARM_LINKS : side === "both" ? SHOP_LINKS.slice(0, 1) : SHOP_LINKS;
   const needsId = linkTo === "product" || linkTo === "farm" || linkTo === "category";

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextArea, TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { ApplicationDetail, ApplicationSection } from "@/convex/returns/adminFarms";
+import type { ApplicationSection } from "@/convex/returns/adminFarms";
 import { dateTime, dayMonth, displayPhone } from "@/lib/format";
 
 const SECTIONS: ApplicationSection[] = ["farm", "produce", "collection", "documents", "payout"];
@@ -29,7 +29,7 @@ const REAPPLY = [
 export function ApplicationView({ applicationId }: { applicationId: string }) {
   const me = useStaff();
   const id = applicationId as Id<"farmerApplications">;
-  const data = useQuery(admin.farmerRequests.get, { applicationId: id }) as ApplicationDetail | null | undefined;
+  const data = useQuery(admin.farmerRequests.get, { applicationId: id });
   const approve = useMutation(admin.farmerRequests.approve);
   const moreInfo = useMutation(admin.farmerRequests.requestMoreInfo);
   const reject = useMutation(admin.farmerRequests.reject);

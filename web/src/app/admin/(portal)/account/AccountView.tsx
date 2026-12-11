@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
 import { api } from "@/convex/api";
 import { initials } from "@/lib/format";
-import type { PermissionInfo } from "@/convex/returns/admin";
+
 import { dateTime } from "@/lib/format";
 
 export function AccountView() {
@@ -21,7 +21,7 @@ export function AccountView() {
   const router = useRouter();
   const { signOut } = useAuthActions();
   const sendLink = useAction(admin.access.sendPasswordLink);
-  const catalog = useQuery(admin.access.permissionCatalog, {}) as PermissionInfo[] | undefined;
+  const catalog = useQuery(admin.access.permissionCatalog, {});
   const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mine = (catalog ?? []).filter((p) => me.permissions.includes(p.key));

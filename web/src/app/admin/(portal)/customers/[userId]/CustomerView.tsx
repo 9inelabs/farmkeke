@@ -15,13 +15,13 @@ import { DataTable, Facts, Notice, PageHeader, Panel, ReasonDialog, StatusBadge,
 import { Button } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { AccountDetail } from "@/convex/returns/adminCare";
+
 import { dateTime, displayPhone, naira } from "@/lib/format";
 
 export function CustomerView({ userId }: { userId: string }) {
   const me = useStaff();
   const id = userId as Id<"users">;
-  const data = useQuery(admin.consumers.get, { userId: id }) as AccountDetail | null | undefined;
+  const data = useQuery(admin.consumers.get, { userId: id });
   const setBlocked = useMutation(admin.consumers.setBlocked);
   const signOut = useMutation(admin.consumers.signOutEverywhere);
   const sendReset = useAction(admin.consumers.sendPasswordReset);

@@ -12,15 +12,15 @@ import { Facts, Notice, PageHeader, Panel, ReasonDialog, TableSkeleton } from "@
 import { Button } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { Assignable, SupportMessage, TicketRow } from "@/convex/returns/adminCare";
+import type { SupportMessage } from "@/convex/returns/adminCare";
 import { dateTime, displayPhone } from "@/lib/format";
 
 export function TicketView({ ticketId }: { ticketId: string }) {
   const me = useStaff();
   const id = ticketId as Id<"supportTickets">;
-  const t = useQuery(admin.support.get, { ticketId: id }) as TicketRow | null | undefined;
+  const t = useQuery(admin.support.get, { ticketId: id });
   const { results, status, loadMore } = usePaginatedQuery(admin.support.messages, { ticketId: id }, { initialNumItems: 50 });
-  const staff = useQuery(admin.staff.assignable, { permission: "support.manage" }) as Assignable[] | undefined;
+  const staff = useQuery(admin.staff.assignable, { permission: "support.manage" });
   const reply = useMutation(admin.support.reply);
   const assign = useMutation(admin.support.assign);
   const resolve = useMutation(admin.support.resolve);

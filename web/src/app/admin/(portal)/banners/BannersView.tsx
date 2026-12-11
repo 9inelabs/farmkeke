@@ -57,7 +57,7 @@ function ListingPicker({ value, onPick }: { value: string; onPick: (l: ListingRo
 export function BannersView() {
   const me = useStaff();
   const canEdit = me.can("content.manage");
-  const banners = useQuery(admin.banners.list, {}) as BannerRow[] | undefined;
+  const banners = useQuery(admin.banners.list, {});
   const create = useMutation(admin.banners.create);
   const update = useMutation(admin.banners.update);
   const reorder = useMutation(admin.banners.reorder);

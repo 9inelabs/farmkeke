@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { admin } from "@/convex/admin";
 import type { Id } from "@/convex/api";
-import type { IdType, RiderDetail, ServiceArea, Vehicle } from "@/convex/returns/adminOps";
+import type { IdType, Vehicle } from "@/convex/returns/adminOps";
 import { dateTime, displayPhone } from "@/lib/format";
 import { AreaChecklist } from "../AreaChecklist";
 
@@ -46,8 +46,8 @@ type Form = {
 export function RiderView({ riderId }: { riderId: string }) {
   const me = useStaff();
   const id = riderId as Id<"riders">;
-  const r = useQuery(admin.riders.get, { riderId: id }) as RiderDetail | null | undefined;
-  const areas = useQuery(admin.areas.listAllServiceAreas, {}) as ServiceArea[] | undefined;
+  const r = useQuery(admin.riders.get, { riderId: id });
+  const areas = useQuery(admin.areas.listAllServiceAreas, {});
   const banks = useQuery(admin.riders.banks, {}) as { code: string; name: string }[] | undefined;
   const saveProfile = useMutation(admin.riders.saveProfile);
   const update = useMutation(admin.riders.update);

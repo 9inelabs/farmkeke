@@ -92,7 +92,7 @@ const when = (ms: number) =>
   });
 
 export function SitePhotosView() {
-  const rows = useQuery(admin.sitePhotos.list, {}) as Row[] | undefined;
+  const rows = useQuery(admin.sitePhotos.list, {});
   const [done, setDone] = useState<string | null>(null);
   if (rows === undefined) return <TableSkeleton />;
   return (

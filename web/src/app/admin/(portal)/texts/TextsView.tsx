@@ -25,8 +25,6 @@ type TextRow = {
   error: string | null;
 };
 
-type Summary = { total: number; delivered: number; failed: number; pending: number; notSent: number; calls: number; capped: boolean };
-
 const KIND: Record<TextRow["kind"], string> = { code: "Sign-up code", notification: "Order or account", test: "Test" };
 
 /** "+2348031234567" → "0803 123 4567" */
@@ -85,7 +83,7 @@ const columns: Column<TextRow>[] = [
 export function TextsView() {
   const [tab, setTab] = useState<"all" | "failed" | "pending" | "delivered">("all");
   const [since] = useState(() => Date.now() - 24 * 3_600_000);
-  const summary = useQuery(admin.texts.summary, { since }) as Summary | undefined;
+  const summary = useQuery(admin.texts.summary, { since });
   const { results, status, loadMore } = usePaginatedQuery(admin.texts.list, tab === "all" ? {} : { delivery: tab }, { initialNumItems: 40 });
   const sentOut = summary ? summary.delivered + summary.failed + summary.pending : 0;
 

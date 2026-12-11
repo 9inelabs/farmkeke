@@ -18,7 +18,7 @@ export type OrderAccess =
 export function useOrder(orderId: string): OrderAccess {
   const { isLoading } = useConvexAuth();
   const hydrated = useHydrated();
-  const own = useQuery(api.orders.consumer.get, isLoading ? "skip" : { orderId }) as OrderDetail | null | undefined;
+  const own = useQuery(api.orders.consumer.get, isLoading ? "skip" : { orderId });
   const lookup = hydrated ? lookupFor(orderId) : null;
   const found = useQuery(
     api.orders.consumer.find,

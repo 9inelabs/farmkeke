@@ -22,7 +22,7 @@ import { routes } from "@/lib/routes";
 
 export function ChatView({ orderId }: { orderId: string }) {
   const { isLoading } = useConvexAuth();
-  const thread = useQuery(api.chat.thread, isLoading ? "skip" : { orderId: orderId as Id<"orders"> }) as ChatThread | undefined;
+  const thread = useQuery(api.chat.thread, isLoading ? "skip" : { orderId: orderId as Id<"orders"> });
   if (thread === undefined) return <FocusSkeleton orderId={orderId} />;
   if (thread === null) return <FocusMissing orderId={orderId} />;
   return <Chat orderId={orderId} thread={thread} />;

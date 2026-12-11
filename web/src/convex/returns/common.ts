@@ -1,5 +1,7 @@
 // Shapes shared by many areas, taken from live responses in
 // convex-spec/samples/. Each area keeps its own shapes in returns/<area>.ts.
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../api";
 
 /** A listing in any grid (storefront.home/collection/categoryListings/search/popular/farm). */
 export type ListingSummary = {
@@ -48,19 +50,8 @@ export type ListingForCart = {
   }>;
 };
 
-/** areas.listServiceAreas */
-export type ServiceArea = {
-  _id: string;
-  name: string;
-  lga: string;
-  state: string;
-  deliveryFeeKobo: number;
-  active: boolean;
-  sortOrder: number;
-  latitude?: number;
-  longitude?: number;
-  radiusKm?: number;
-};
+/** areas.listServiceAreas, typed from the backend (audit ADM-03) */
+export type ServiceArea = FunctionReturnType<typeof api.areas.listServiceAreas>[number];
 
 /** catalog.listCategories */
 export type Category = {
@@ -82,6 +73,3 @@ export type AppConfig = {
   maintenanceMessage?: string;
   maintenanceUntil?: number;
 };
-
-/** payments/config.get */
-export type PaymentsConfig = { live: boolean; testStep: boolean };

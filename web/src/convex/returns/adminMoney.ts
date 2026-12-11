@@ -2,24 +2,6 @@
 // convex/admin/ledger.ts and convex/admin/payments.ts).
 import type { Id } from "../api";
 
-export type MoneyOverview = {
-  payments: number;
-  collectedKobo: number;
-  farmSharesKobo: number;
-  commissionKobo: number;
-  deliveryKobo: number;
-  recoveredKobo: number;
-  refundsOpen: number;
-  refundsOpenKobo: number;
-  refundsFailed: number;
-  farmsOwing: number;
-  owedKobo: number;
-  farmsNotReady: number;
-  farmsWithProblem: number;
-  live: boolean;
-  capped: boolean;
-};
-
 export type PaymentRow = {
   _id: string;
   reference: string;
@@ -46,18 +28,6 @@ export type MoneyFarmRow = {
   bankName: string;
   accountLast4: string;
   accountName: string;
-};
-
-export type LedgerEntry = {
-  _id: string;
-  at: number;
-  kind: "farm_share" | "commission" | "delivery_fee" | "debt_recovered" | "refund" | "farm_debt" | string;
-  amountKobo: number;
-  status: string;
-  note: string | null;
-  simulated: boolean;
-  refundId: string | null;
-  actorName: string | null;
 };
 
 export type RefundRow = {

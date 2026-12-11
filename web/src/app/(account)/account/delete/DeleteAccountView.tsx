@@ -15,7 +15,7 @@ import { forgetShortSession } from "@/components/account/SessionKeeper";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { PasswordField, SelectField } from "@/components/ui/Field";
 import { api } from "@/convex/api";
-import type { OrderRow } from "@/convex/returns/checkout";
+
 import { errorCode } from "@/lib/auth";
 import { plural } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -40,7 +40,7 @@ function Delete() {
   const router = useRouter();
   const { signOut } = useAuthActions();
   const remove = useAction(api.account.deleteAccount);
-  const orders = useQuery(api.orders.consumer.list, {}) as OrderRow[] | undefined;
+  const orders = useQuery(api.orders.consumer.list, {});
   const inProgress = (orders ?? []).filter((o) => o.isActive && o.status !== "awaiting_payment");
   const [reason, setReason] = useState("");
   const [password, setPassword] = useState("");

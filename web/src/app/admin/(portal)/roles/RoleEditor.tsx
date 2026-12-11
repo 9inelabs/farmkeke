@@ -17,8 +17,8 @@ import type { Id } from "@/convex/api";
 import type { PermissionInfo, RoleRow } from "@/convex/returns/admin";
 
 export function RoleEditor({ roleId }: { roleId: string | null }) {
-  const roles = useQuery(admin.staff.listRoles, {}) as RoleRow[] | undefined;
-  const catalog = useQuery(admin.access.permissionCatalog, {}) as PermissionInfo[] | undefined;
+  const roles = useQuery(admin.staff.listRoles, {});
+  const catalog = useQuery(admin.access.permissionCatalog, {});
   if (roles === undefined || catalog === undefined) return <TableSkeleton />;
   const role = roleId ? (roles.find((r) => r._id === roleId) ?? null) : null;
   if (roleId && role === null) {

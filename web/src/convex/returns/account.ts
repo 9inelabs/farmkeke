@@ -4,8 +4,11 @@
 // Known for sure (repo convex/): users.viewer, addresses.list, sessionStatus,
 // and orders/consumer.list returning { active: [], past: [] }.
 
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../api";
+
 type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObj =(v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (...vals: unknown[]): string | undefined => {
   for (const v of vals) if (typeof v === "string" && v.length > 0) return v;
   return undefined;
@@ -19,20 +22,6 @@ const bool = (...vals: unknown[]): boolean | undefined => {
   return undefined;
 };
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-
-/** users.viewer (repo: convex/users.ts) */
-export type AccountViewer = {
-  _id: string;
-  name?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  isGuest?: boolean;
-  isAnonymous?: boolean;
-  staffRole?: string | null;
-};
-
-/** users.sessionStatus */
-export type SessionStatus = "none" | "active" | "revoked";
 
 /** addresses.list item (repo: convex/addresses.ts) */
 export type SavedAddress = {
@@ -250,55 +239,8 @@ export function readPrefs(raw: unknown): PrefRow[] | null {
 
 // ---------- Exact shapes from the rebuilt backend (convex/) ----------
 
-/** favorites.list item (convex/favorites.ts) */
-export type FavoriteItem = {
-  id: string;
-  name: string;
-  imageUrl: string | null;
-  priceKobo: number;
-  unit: string;
-  farmName: string;
-  harvestedOn: string | null;
-  available: boolean;
-  unavailableReason: "unavailable" | "sold_out" | null;
-  savedAt: number;
-  /** Phase 5 (W-47): stock came back since the last visit to Saved items. */
-  backInStock?: boolean;
-  /** Phase 5 (W-47): the item's "Notify me" switch. */
-  notify?: boolean;
-  farmId?: string;
-  unitId?: string;
-};
+/** favorites.list item (convex/favorites.ts), typed from the backend (audit ADM-03) */
+export type FavoriteItem = FunctionReturnType<typeof api.favorites.list>[number];
 
-/** orders/consumer.recentItems (W-43 "Buy again"), Phase 5 */
-export type RecentItem = {
-  listingId: string;
-  unitId: string;
-  name: string;
-  imageUrl: string | null;
-  priceKobo: number;
-  unitSingular: string;
-  unitPlural: string;
-  farmId: string;
-  farmName: string;
-  lastOrderedAt: number;
-  lastQuantity: number;
-};
-
-/** notifications.preferences (convex/notifications.ts, lib/alerts.ts) */
-export type NotificationPrefs = {
-  side: "shop" | "farm";
-  channels: Array<"push" | "sms" | "email">;
-  hasEmail: boolean;
-  alerts: Array<{
-    alert: string;
-    title: string;
-    description: string;
-    locked: boolean;
-    /** False when this alert is never sent by text (only a few are, to keep costs down) */
-    smsAvailable?: boolean;
-    push: boolean;
-    sms: boolean;
-    email: boolean;
-  }>;
-} | null;
+/** notifications.preferences (convex/notifications.ts, lib/alerts.ts), typed from the backend (audit ADM-03) */
+export type NotificationPrefs = FunctionReturnType<typeof api.notifications.preferences>;

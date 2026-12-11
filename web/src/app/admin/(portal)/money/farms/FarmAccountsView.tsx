@@ -30,7 +30,7 @@ export function FarmAccountsView() {
   const me = useStaff();
   const params = useSearchParams();
   const [show, setShow] = useState<Show>(params.get("show") === "paystack" ? "paystack" : "owing");
-  const rows = useQuery(admin.money.farms, { show }) as MoneyFarmRow[] | undefined;
+  const rows = useQuery(admin.money.farms, { show });
   const retry = useMutation(admin.money.retryPaystack);
   const forgive = useMutation(admin.money.forgiveDebt);
   const [retrying, setRetrying] = useState<MoneyFarmRow | null>(null);

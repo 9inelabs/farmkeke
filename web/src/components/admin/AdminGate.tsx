@@ -28,7 +28,7 @@ import { Notice } from "./ui";
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const { isLoading } = useConvexAuth();
-  const me = useQuery(admin.access.me, isLoading ? "skip" : {}) as AdminMe | undefined;
+  const me = useQuery(admin.access.me, isLoading ? "skip" : {});
   const pathname = usePathname();
   const router = useRouter();
   const toSignIn = me?.state === "signed_out" || me?.state === "verify";

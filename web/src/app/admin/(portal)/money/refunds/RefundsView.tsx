@@ -16,7 +16,7 @@ import { dateTime, naira } from "@/lib/format";
 export function RefundsView() {
   const me = useStaff();
   const [tab, setTab] = useState<"waiting" | "processed">("waiting");
-  const waiting = useQuery(admin.payments.refundsWaiting, tab === "waiting" ? {} : "skip") as RefundRow[] | undefined;
+  const waiting = useQuery(admin.payments.refundsWaiting, tab === "waiting" ? {} : "skip");
   const done = usePaginatedQuery(admin.payments.refunds, tab === "processed" ? { status: "processed" } : "skip", { initialNumItems: 40 });
   const retry = useMutation(admin.payments.retryRefund);
   const [retrying, setRetrying] = useState<RefundRow | null>(null);

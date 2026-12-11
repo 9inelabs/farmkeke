@@ -79,9 +79,6 @@ export type SearchResults = {
   farmTotal?: number;
 };
 
-/** storefront.farmAreas */
-export type FarmArea = { lga: string; state: string };
-
 export type ProductUnit = {
   unitId: string;
   singular: string;

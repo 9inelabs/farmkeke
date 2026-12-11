@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/Button";
 import { TextArea, TextField } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { api } from "@/convex/api";
-import type { SavedAddress } from "@/convex/returns/account";
+
 import { areaPicker } from "@/lib/area";
 import { useViewer } from "@/lib/auth";
 import { naira } from "@/lib/format";
@@ -62,7 +62,7 @@ function DeliveryDetails() {
   const router = useRouter();
   const { quote, lines, area } = useQuote("delivery");
   const { status } = useViewer();
-  const saved = useQuery(api.addresses.list, status === "signed-in" ? {} : "skip") as SavedAddress[] | undefined;
+  const saved = useQuery(api.addresses.list, status === "signed-in" ? {} : "skip");
 
   const [addr, setAddr] = useState<CheckoutDraft["address"]>(() => draft.get().address);
   // Signed-in shoppers get the bill at their account email; guests need to give one

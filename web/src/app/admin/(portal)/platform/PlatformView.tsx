@@ -22,9 +22,9 @@ type PaymentsHealth = { keyMode: "missing" | "test" | "live"; testStep: boolean 
 const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 export function PlatformView() {
-  const config = useQuery(api.appConfig.get, {}) as AppConfig | undefined;
+  const config = useQuery(api.appConfig.get, {});
   const setStatus = useMutation(admin.platform.setAppStatus);
-  const payments = useQuery(admin.platform.payments, {}) as PaymentsHealth | undefined;
+  const payments = useQuery(admin.platform.payments, {});
   const [dialog, setDialog] = useState<"maintenance" | "app" | null>(null);
   const [on, setOn] = useState(false);
   const [message, setMessage] = useState("");

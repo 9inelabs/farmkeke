@@ -10,12 +10,12 @@ import Link from "next/link";
 import { adminRoutes } from "@/components/admin/routes";
 import { Notice, PageHeader, Panel, TableSkeleton } from "@/components/admin/ui";
 import { admin } from "@/convex/admin";
-import type { MoneyOverview, PaymentRow } from "@/convex/returns/adminMoney";
+import type { PaymentRow } from "@/convex/returns/adminMoney";
 import { naira } from "@/lib/format";
 import { PaymentsTable } from "./payments/PaymentsView";
 
 export function MoneyView() {
-  const o = useQuery(admin.money.overview, {}) as MoneyOverview | undefined;
+  const o = useQuery(admin.money.overview, {});
   const recent = usePaginatedQuery(admin.money.payments, {}, { initialNumItems: 10 });
 
   return (

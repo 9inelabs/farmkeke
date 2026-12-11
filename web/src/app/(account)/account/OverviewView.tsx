@@ -16,8 +16,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { QuietBoundary } from "@/components/system/QuietBoundary";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { api } from "@/convex/api";
-import type { FavoriteItem, RecentItem, SavedAddress } from "@/convex/returns/account";
-import type { OrderRow } from "@/convex/returns/checkout";
+
+
 import { useViewer } from "@/lib/auth";
 import { initials, LAGOS_TZ, naira, plural, tintFor } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -40,9 +40,9 @@ export function OverviewView() {
 function Overview() {
   const { viewer } = useViewer();
   const [now] = useState(() => Date.now());
-  const orders = useQuery(api.orders.consumer.list, {}) as OrderRow[] | undefined;
-  const saved = useQuery(api.favorites.list, {}) as FavoriteItem[] | undefined;
-  const addresses = useQuery(api.addresses.list, {}) as SavedAddress[] | undefined;
+  const orders = useQuery(api.orders.consumer.list, {});
+  const saved = useQuery(api.favorites.list, {});
+  const addresses = useQuery(api.addresses.list, {});
 
   const active = (orders ?? []).filter((o) => o.isActive && o.status !== "awaiting_payment");
   const toPay = active.filter((o) => o.paid === false && o.billReady === true).length;
@@ -165,7 +165,7 @@ function Stat({ href, label, value, detail }: { href: string; label: string; val
 
 /** Recently bought items that can still be bought, newest first (three, as designed). */
 function BuyAgain() {
-  const items = useQuery(api.orders.consumer.recentItems, { limit: 3 }) as RecentItem[] | undefined;
+  const items = useQuery(api.orders.consumer.recentItems, { limit: 3 });
   if (items === undefined || items.length === 0) return null;
   return (
     <section aria-labelledby="again-title" className="card overflow-hidden">

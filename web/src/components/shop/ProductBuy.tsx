@@ -100,7 +100,7 @@ export function ProductGallery({
 function SaveButton({ listingId }: { listingId: string }) {
   const { status } = useViewer();
   const pathname = usePathname();
-  const saved = useQuery(api.favorites.isSaved, status === "signed-in" ? { listingId } : "skip") as boolean | undefined;
+  const saved = useQuery(api.favorites.isSaved, status === "signed-in" ? { listingId } : "skip");
   const toggle = useMutation(api.favorites.toggle);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);

@@ -10,7 +10,7 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { api } from "@/convex/api";
-import type { AppConfig } from "@/convex/returns/common";
+
 import { m, pressable } from "@/lib/motion";
 import { routes } from "@/lib/routes";
 
@@ -79,7 +79,7 @@ function StoreButton({ store, url }: { store: "apple" | "play"; url?: string }) 
 
 export function StoreButtons({ className }: { className?: string }) {
   const platform = usePlatform();
-  const config = useQuery(api.appConfig.get, {}) as AppConfig | undefined;
+  const config = useQuery(api.appConfig.get, {});
   return (
     <div className={`flex flex-wrap gap-3 m:grid m:grid-cols-[repeat(auto-fit,minmax(0,1fr))] m:gap-2.5 ${className ?? ""}`}>
       {platform !== "android" ? <StoreButton store="apple" url={config?.iosStoreUrl} /> : null}

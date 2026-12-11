@@ -12,19 +12,12 @@ import { PageHeader, Panel, StatusBadge, TableSkeleton } from "@/components/admi
 import { Button } from "@/components/ui/Button";
 import { admin } from "@/convex/admin";
 
-type Results = {
-  orders: { _id: string; number: string; status: string }[];
-  people: { _id: string; name: string; detail: string }[];
-  farms: { _id: string; name: string; detail: string }[];
-  products: { _id: string; name: string; detail: string }[];
-};
-
 export function SearchView() {
   const params = useSearchParams();
   const router = useRouter();
   const q = (params.get("q") ?? "").trim();
   const [text, setText] = useState(q);
-  const results = useQuery(admin.search.find, q.length >= 2 ? { query: q } : "skip") as Results | undefined;
+  const results = useQuery(admin.search.find, q.length >= 2 ? { query: q } : "skip");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     router.replace(adminRoutes.search(text.trim()));

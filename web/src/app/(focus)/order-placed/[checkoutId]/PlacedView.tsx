@@ -73,15 +73,9 @@ export function PlacedSkeleton() {
 export function PlacedView({ checkoutId }: { checkoutId: string }) {
   const router = useRouter();
   const { isLoading: authLoading } = useConvexAuth();
-  const live = useQuery(api.orders.consumer.placedSummary, authLoading ? "skip" : { checkoutId }) as
-    | PlacedSummary
-    | null
-    | undefined;
+  const live = useQuery(api.orders.consumer.placedSummary, authLoading ? "skip" : { checkoutId });
   // A guest's delivery order waits for a code before it reaches the farm (audit SEC-06)
-  const verify = useQuery(api.guestVerify.status, authLoading ? "skip" : { checkoutId: checkoutId as Id<"checkouts"> }) as
-    | ConfirmStatus
-    | null
-    | undefined;
+  const verify = useQuery(api.guestVerify.status, authLoading ? "skip" : { checkoutId: checkoutId as Id<"checkouts"> });
   // Keep showing the order while the guest becomes an account (the query is
   // briefly empty between sign-up and the orders moving over).
   const [kept, setKept] = useState<PlacedSummary | null>(null);
