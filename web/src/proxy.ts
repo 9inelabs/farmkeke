@@ -13,8 +13,10 @@
 //    With one set:
 //      admin.farmkeke.com/orders  → rewritten to the app/admin/orders route
 //      admin.farmkeke.com/admin/… → redirected to the same page without /admin
-//      farmkeke.com/admin/…       → redirected to admin.farmkeke.com/…
-//    so the portal is only ever served on its own host. Every portal response
+//      farmkeke.com/admin/…       → the site's ordinary "page not found"
+//    so the portal is only ever served on its own host, and the public site
+//    never points to it: to anyone on farmkeke.com, /admin looks like any
+//    other address that doesn't exist (no redirect that names the admin host). Every portal response
 //    is marked noindex and never cached, and the admin host's robots.txt
 //    blocks all crawling. Without an admin host the portal stays at /admin
 //    (local dev, preview deployments).
@@ -96,10 +98,14 @@ export function proxy(request: NextRequest) {
 
   if (host !== ADMIN_HOST) {
     if (!underAdmin) return next();
+    // Render the site's not-found page (status 404) by rewriting to a path no
+    // route matches (folders starting with _ are never routes)
     const to = url.clone();
-    to.hostname = ADMIN_HOST;
-    to.pathname = portalPath(pathname);
-    return redirect(to);
+    to.pathname = "/_not-found";
+    to.search = "";
+    const response = withPolicy(NextResponse.rewrite(to, { request: { headers: requestHeaders } }));
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   }
 
   if (pathname === "/robots.txt") {

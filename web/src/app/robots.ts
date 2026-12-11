@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { routes } from "@/lib/routes";
 import { SITE_URL } from "@/lib/siteUrl";
+import { ADMIN_HOST } from "@/lib/adminHost";
 
 const siteUrl = SITE_URL;
 
@@ -27,7 +28,9 @@ export default function robots(): MetadataRoute.Robots {
         routes.accountCreated,
         routes.sessionExpired,
         routes.maintenance,
-        "/admin",
+        // Only where the portal is at /admin (local, previews): naming it on
+        // the live site would point crawlers and visitors to it
+        ...(ADMIN_HOST ? [] : ["/admin"]),
       ],
     },
     sitemap: `${siteUrl}/sitemap.xml`,
