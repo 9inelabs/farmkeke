@@ -6,7 +6,12 @@
 // blanked out. Only error reports, no performance tracing.
 import type { BrowserOptions } from "@sentry/nextjs";
 
-export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined;
+// The farmkeke-web project's DSN (Sentry org farmhaul-technologies). A DSN is
+// public by design: it only lets the site send reports. NEXT_PUBLIC_SENTRY_DSN
+// overrides it, or set it to "off" to turn reporting off.
+const DEFAULT_DSN = "https://4f3336dd081e28b4e2beb9b5100fc6ed@o4512582216777728.ingest.de.sentry.io/4512582239256656";
+const fromEnv = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
+export const SENTRY_DSN = fromEnv === "off" ? undefined : fromEnv || DEFAULT_DSN;
 
 const EMAIL = /[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi;
 const PHONE = /(\+?234|\b0)[789][01]\d{8}\b/g;

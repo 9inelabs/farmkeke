@@ -5,7 +5,12 @@
 // and breadcrumbs. Only crash and error reports, no performance tracing.
 import * as Sentry from "@sentry/react-native";
 
-const DSN = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
+// The farmkeke-app project's DSN (Sentry org farmhaul-technologies). A DSN is
+// public by design: it only lets the app send reports. EXPO_PUBLIC_SENTRY_DSN
+// overrides it, or set it to "off" to turn reporting off.
+const DEFAULT_DSN = "https://e0ff241924fe7d3b22991946cc72b371@o4512582216777728.ingest.de.sentry.io/4512582239060048";
+const fromEnv = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
+const DSN = fromEnv === "off" ? undefined : fromEnv || DEFAULT_DSN;
 
 const EMAIL = /[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi;
 const PHONE = /(\+?234|\b0)[789][01]\d{8}\b/g;
