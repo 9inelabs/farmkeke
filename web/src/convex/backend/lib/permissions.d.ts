@@ -147,7 +147,7 @@ export declare const PERMISSIONS: readonly [{
     readonly key: "money.manage";
     readonly group: "Money";
     readonly label: "Move money";
-    readonly description: "Retry refunds, forgive farm debts, retry Paystack set-up, fix mismatches.";
+    readonly description: "Retry refunds, forgive farm debts, fix mismatches.";
 }, {
     readonly key: "payouts.release";
     readonly group: "Money";

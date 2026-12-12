@@ -45,7 +45,7 @@ export const PERMISSIONS = [
 
   // Money
   { key: "money.view", group: "Money", label: "See money", description: "Payments, money held for farms, payouts, refunds, farm debts and reconciliation." },
-  { key: "money.manage", group: "Money", label: "Move money", description: "Retry refunds, forgive farm debts, retry Paystack set-up, fix mismatches." },
+  { key: "money.manage", group: "Money", label: "Move money", description: "Retry refunds, forgive farm debts, fix mismatches." },
   { key: "payouts.release", group: "Money", label: "Pay farms", description: "Confirm deliveries by phone and release held money to farms' bank accounts." },
   { key: "commission.manage", group: "Money", label: "Set the commission", description: "Farmkeke's share of each order." },
 
