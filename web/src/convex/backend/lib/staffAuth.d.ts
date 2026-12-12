@@ -1070,6 +1070,7 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             _creationTime: number;
             split?: {
                 subaccount?: string | undefined;
+                heldKobo?: number | undefined;
                 commissionKobo: number;
                 recoveredKobo: number;
                 farmId: import("convex/values").GenericId<"farms">;

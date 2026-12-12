@@ -46,6 +46,7 @@ export declare const payments: import("convex/server").RegisteredQuery<"public",
             shareKobo: number;
             commissionKobo: number;
             recoveredKobo: number;
+            heldKobo: number;
         }[];
         farmkekeKobo: number;
         firstOrderId: import("convex/values").GenericId<"orders">;

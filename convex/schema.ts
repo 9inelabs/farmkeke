@@ -969,6 +969,8 @@ export default defineSchema({
           shareKobo: v.number(),
           commissionKobo: v.number(),
           recoveredKobo: v.number(),
+          // Under Paystack's ₦100 split minimum: held for the farm's next order
+          heldKobo: v.optional(v.number()),
         }),
       ),
     ),

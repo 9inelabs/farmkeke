@@ -265,6 +265,7 @@ export async function markCheckoutPaid(
     const commissionKobo = part?.commissionKobo ?? commissionOn(order.itemsTotalKobo, rules.commissionBps);
     const shareKobo = part?.shareKobo ?? order.itemsTotalKobo - commissionKobo;
     const recoveredKobo = part?.recoveredKobo ?? 0;
+    const heldKobo = part?.heldKobo ?? 0;
     const money = {
       escrow: "released" as const,
       paidAt: payment.paidAt,
@@ -300,14 +301,22 @@ export async function markCheckoutPaid(
         kind: "debt_recovered",
         amountKobo: recoveredKobo,
         status: "done",
-        note: recoveredKobo > 0 ? "Taken from this order's share for an earlier refund" : "Credit added to this order's share",
+        note:
+          heldKobo > 0
+            ? `${naira(heldKobo)} share held for the farm's next order (under Paystack's ₦100 minimum)`
+            : recoveredKobo > 0
+              ? "Taken from this order's share for an earlier refund"
+              : "Credit added to this order's share",
         simulated,
       });
       const farm = await ctx.db.get("farms", order.farmId);
       if (farm !== null) await ctx.db.patch("farms", farm._id, { owedKobo: (farm.owedKobo ?? 0) - recoveredKobo });
     }
 
-    const shareLine = `Your share, ${naira(shareKobo)}${recoveredKobo > 0 ? ` (after ${naira(recoveredKobo)} for an earlier refund)` : ""}, comes from Paystack with its next settlement, less its fee.`;
+    const shareLine =
+      heldKobo > 0
+        ? `Your share, ${naira(heldKobo)}, is under ₦100, the smallest amount Paystack can send, so it's added to your share of your next order.`
+        : `Your share, ${naira(shareKobo)}${recoveredKobo > 0 ? ` (after ${naira(recoveredKobo)} for an earlier refund)` : ""}, comes from Paystack with its next settlement, less its fee.`;
     if (billed) {
       await notifyFarm(
         ctx,

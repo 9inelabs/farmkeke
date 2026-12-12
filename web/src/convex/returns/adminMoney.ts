@@ -12,7 +12,7 @@ export type PaymentRow = {
   channel: string | null;
   simulated: boolean;
   splitCode: string | null;
-  parts: { orderId: Id<"orders">; orderNumber: string; farmId: Id<"farms">; farmName: string; shareKobo: number; commissionKobo: number; recoveredKobo: number }[];
+  parts: { orderId: Id<"orders">; orderNumber: string; farmId: Id<"farms">; farmName: string; shareKobo: number; commissionKobo: number; recoveredKobo: number; heldKobo: number }[];
   farmkekeKobo: number;
   firstOrderId: Id<"orders"> | null;
 };

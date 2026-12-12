@@ -42,7 +42,12 @@ export function PaymentsTable({ rows }: { rows: PaymentRow[] }) {
             {p.parts.map((x) => (
               <li key={x.orderId}>
                 {x.farmName} ({x.orderNumber}): <strong>{naira(x.shareKobo)}</strong>
-                {x.recoveredKobo > 0 ? <span className="block text-xs text-subtle">{naira(x.recoveredKobo)} kept back for an earlier refund</span> : null}
+                {x.heldKobo > 0 ? (
+                  <span className="block text-xs text-subtle">{naira(x.heldKobo)} held for its next order (under Paystack&apos;s ₦100 minimum)</span>
+                ) : null}
+                {x.recoveredKobo - x.heldKobo > 0 ? (
+                  <span className="block text-xs text-subtle">{naira(x.recoveredKobo - x.heldKobo)} kept back for an earlier refund</span>
+                ) : null}
                 {x.recoveredKobo < 0 ? <span className="block text-xs text-subtle">includes a {naira(-x.recoveredKobo)} credit</span> : null}
               </li>
             ))}

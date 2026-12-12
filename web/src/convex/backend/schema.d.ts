@@ -1293,6 +1293,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     paymentAttempts: import("convex/server").TableDefinition<import("convex/values").VObject<{
         split?: {
             subaccount?: string | undefined;
+            heldKobo?: number | undefined;
             commissionKobo: number;
             recoveredKobo: number;
             farmId: import("convex/values").GenericId<"farms">;
@@ -1347,6 +1348,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         resolvedAt: import("convex/values").VFloat64<number | undefined, "optional">;
         split: import("convex/values").VArray<{
             subaccount?: string | undefined;
+            heldKobo?: number | undefined;
             commissionKobo: number;
             recoveredKobo: number;
             farmId: import("convex/values").GenericId<"farms">;
@@ -1354,6 +1356,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
             shareKobo: number;
         }[] | undefined, import("convex/values").VObject<{
             subaccount?: string | undefined;
+            heldKobo?: number | undefined;
             commissionKobo: number;
             recoveredKobo: number;
             farmId: import("convex/values").GenericId<"farms">;
@@ -1366,7 +1369,8 @@ declare const _default: import("convex/server").SchemaDefinition<{
             shareKobo: import("convex/values").VFloat64<number, "required">;
             commissionKobo: import("convex/values").VFloat64<number, "required">;
             recoveredKobo: import("convex/values").VFloat64<number, "required">;
-        }, "required", "commissionKobo" | "recoveredKobo" | "farmId" | "orderId" | "subaccount" | "shareKobo">, "optional">;
+            heldKobo: import("convex/values").VFloat64<number | undefined, "optional">;
+        }, "required", "commissionKobo" | "recoveredKobo" | "farmId" | "orderId" | "subaccount" | "shareKobo" | "heldKobo">, "optional">;
         splitCode: import("convex/values").VString<string | undefined, "optional">;
     }, "required", "split" | "email" | "userId" | "status" | "reference" | "paidAt" | "checkoutId" | "amountKobo" | "provider" | "method" | "channel" | "currency" | "saveCard" | "savedCardId" | "accessCode" | "authorizationUrl" | "startedAt" | "paidAmountKobo" | "cardBrand" | "cardLast4" | "failureReason" | "resolution" | "resolvedAt" | "splitCode">, {
         by_reference: ["reference", "_creationTime"];

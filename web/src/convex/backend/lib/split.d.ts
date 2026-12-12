@@ -10,7 +10,19 @@ export type SplitPart = {
     commissionKobo: number;
     /** Debt taken from this share (negative: a credit added to it) */
     recoveredKobo: number;
+    /**
+     * A share too small for Paystack to split (MIN_SPLIT_KOBO), held as a
+     * credit for the farm's next order instead: counted in recoveredKobo, so
+     * the farm's owedKobo goes down by it, and its next share goes up by it.
+     */
+    heldKobo?: number;
 };
+/**
+ * Paystack refuses a split whose farm shares add up to less than ₦100
+ * ("Invalid sharing configuration, the total must be equal to or greater than
+ * 100", seen 11 Dec 2026 on ₦100 orders).
+ */
+export declare const MIN_SPLIT_KOBO = 10000;
 /** The checkout's orders a payment now pays for: accepted and billed, not ended, not paid. */
 export declare const paysFor: (o: Doc<"orders">) => boolean;
 export declare function ordersPaidBy(ctx: QueryCtx, checkoutId: Id<"checkouts">): Promise<{

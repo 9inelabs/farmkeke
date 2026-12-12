@@ -110,6 +110,7 @@ export const payments = query({
               shareKobo: p.shareKobo,
               commissionKobo: p.commissionKobo,
               recoveredKobo: p.recoveredKobo,
+              heldKobo: p.heldKobo ?? 0,
             };
           }),
         );

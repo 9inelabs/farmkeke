@@ -473,3 +473,69 @@ test("a payment method Paystack hasn't switched on: the payment opens with every
   // Shoppers can't see it
   await expect(shopper.query(api.admin.money.failedPayments, {})).rejects.toThrow();
 });
+
+test("a farm share under Paystack's ₦100 split minimum: no split, the share is held and paid with the farm's next order", async () => {
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  const calls: { url: string; body: any }[] = [];
+  let txAmount = 0;
+  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
+    const body = init?.body ? JSON.parse(init.body) : undefined;
+    calls.push({ url, body });
+    const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
+    if (url.endsWith("/split")) {
+      const total = body.subaccounts.reduce((sum: number, x: { share: number }) => sum + x.share, 0);
+      if (total < 10000) return new Response(JSON.stringify({ status: false, message: "Invalid sharing configuration, the total must be equal to or greater than 100" }), { status: 400 });
+      return ok({ split_code: "SPL_2" });
+    }
+    if (url.endsWith("/transaction/initialize")) {
+      txAmount = body.amount;
+      return ok({ authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: body.reference });
+    }
+    if (url.includes("/transaction/verify/")) {
+      const reference = decodeURIComponent(url.split("/transaction/verify/")[1]!);
+      return ok({ reference, status: "success", amount: txAmount, currency: "NGN", channel: "card", paid_at: new Date().toISOString(), customer: { email: "x@y.z" } });
+    }
+    return new Response(JSON.stringify({ status: false, message: "unexpected" }), { status: 400 });
+  });
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const peppers = await t.run(async (ctx) =>
+    ctx.db.insert("listings", { farmId: s.farmA, status: "live", name: "Peppers", photoIds: [], units: [{ unitId: s.unitId, priceKobo: 10000, stock: 50, minOrder: 1 }], delivery: true, pickup: true, liveAt: Date.now() }),
+  );
+  const shopper = as(t, s.account);
+  const buy = async (listingId: any, priceKobo: number) => {
+    const placed = await shopper.mutation(api.checkout.place, {
+      items: [{ listingId, unitId: s.unitId, quantity: 1, priceKobo }],
+      fulfilment: "pickup", expectedTotalKobo: priceKobo, contact: { name: "Ada Obi", phone: "08031112222" },
+    });
+    await as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId: placed.orders[0].orderId });
+    await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "card" });
+    expect(await shopper.action(api.payments.checkout.verify, { checkoutId: placed.checkoutId })).toEqual({ status: "paid", paid: true });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    return placed.orders[0].orderId;
+  };
+
+  // ₦100 of peppers: the farm's ₦95 is under ₦100, so no split; the whole ₦100 goes to Farmkeke
+  const small = await buy(peppers, 10000);
+  expect(calls.filter((c) => c.url.endsWith("/split"))).toHaveLength(0);
+  expect(calls.find((c) => c.url.endsWith("/transaction/initialize"))!.body.split_code).toBeUndefined();
+  const after = await t.run(async (ctx) => ({
+    order: (await ctx.db.get(small))!,
+    farm: (await ctx.db.get(s.farmA))!,
+    ledger: (await ctx.db.query("ledgerEntries").withIndex("by_orderId", (q) => q.eq("orderId", small)).collect()).map((e) => [e.kind, e.amountKobo]),
+    told: (await ctx.db.query("notifications").collect()).find((n) => n.body?.includes("under ₦100")),
+  }));
+  expect(after.order).toMatchObject({ escrow: "released", farmShareKobo: 0, commissionKobo: 500, recoveredKobo: 9500 });
+  // Farmkeke now owes the farm its ₦95
+  expect(after.farm.owedKobo).toBe(-9500);
+  expect(after.ledger).toEqual([["farm_share", 0], ["commission", 500], ["debt_recovered", 9500]]);
+  expect(after.told).toBeDefined();
+
+  // The next order (₦4,500 of tomatoes): its share carries the ₦95 credit
+  calls.length = 0;
+  await buy(s.tomatoes, 450000);
+  expect(calls.find((c) => c.url.endsWith("/split"))!.body.subaccounts).toEqual([{ subaccount: "ACCT_A", share: 427500 + 9500 }]);
+  expect((await t.run(async (ctx) => ctx.db.get(s.farmA)))!.owedKobo).toBe(0);
+  const payments = await as(t, s.admin).query(api.admin.money.payments, { paginationOpts: { numItems: 10, cursor: null } });
+  expect(payments.page.find((p) => p.amountKobo === 10000)!.parts[0]).toMatchObject({ shareKobo: 0, heldKobo: 9500 });
+});

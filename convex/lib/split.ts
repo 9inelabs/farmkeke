@@ -19,7 +19,20 @@ export type SplitPart = {
   commissionKobo: number;
   /** Debt taken from this share (negative: a credit added to it) */
   recoveredKobo: number;
+  /**
+   * A share too small for Paystack to split (MIN_SPLIT_KOBO), held as a
+   * credit for the farm's next order instead: counted in recoveredKobo, so
+   * the farm's owedKobo goes down by it, and its next share goes up by it.
+   */
+  heldKobo?: number;
 };
+
+/**
+ * Paystack refuses a split whose farm shares add up to less than ₦100
+ * ("Invalid sharing configuration, the total must be equal to or greater than
+ * 100", seen 11 Dec 2026 on ₦100 orders).
+ */
+export const MIN_SPLIT_KOBO = 10000;
 
 /** The checkout's orders a payment now pays for: accepted and billed, not ended, not paid. */
 export const paysFor = (o: Doc<"orders">) => !ENDED.includes(o.status) && o.escrow === "none" && o.status !== "placed";
@@ -51,6 +64,17 @@ export async function planSplit(ctx: QueryCtx, checkoutId: Id<"checkouts">): Pro
       commissionKobo,
       recoveredKobo: base - shareKobo,
     });
+  }
+  // Too little for Paystack to split: the whole payment goes to Farmkeke and
+  // each farm's share becomes a credit, paid with its next order's share
+  const toSend = parts.filter((p) => p.subaccount !== undefined && p.shareKobo > 0);
+  const total = toSend.reduce((sum, p) => sum + p.shareKobo, 0);
+  if (total > 0 && total < MIN_SPLIT_KOBO) {
+    for (const p of toSend) {
+      p.heldKobo = p.shareKobo;
+      p.recoveredKobo += p.shareKobo;
+      p.shareKobo = 0;
+    }
   }
   return parts;
 }
