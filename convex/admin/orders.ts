@@ -212,8 +212,9 @@ export const addNote = mutation({
 
 /**
  * A-52: staff cancel. Paid money is refunded in full, delivery fee included.
- * Paystack split orders: the farm owes back its share unless `chargeFarm` is
- * false (Farmkeke's own fault, e.g. no rider).
+ * Held orders lose the farm's share; Paystack split orders: the farm owes it
+ * back. Unless `chargeFarm` is false (Farmkeke's own fault, e.g. no rider):
+ * then the farm is still paid its share.
  */
 export const cancel = mutation({
   args: { orderId: v.id("orders"), reason: v.string(), chargeFarm: v.optional(v.boolean()) },
@@ -223,7 +224,7 @@ export const cancel = mutation({
     if (order === null) throw new ConvexError({ code: "NOT_FOUND" });
     if (!CANCELLABLE.includes(order.status)) throw new ConvexError({ code: "WRONG_STATUS", status: order.status });
     const reason = args.reason.trim();
-    const paid = order.escrow === "released" && order.farmShareKobo !== undefined;
+    const paid = (order.escrow === "released" || order.escrow === "held") && order.farmShareKobo !== undefined;
     await writeAudit(ctx, {
       actorId: staff._id,
       action: "order.cancel",

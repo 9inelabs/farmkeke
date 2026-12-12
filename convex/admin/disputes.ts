@@ -196,9 +196,12 @@ export const sendMessage = mutation({
 });
 
 /**
- * A-72: decide the money. The farm was paid its share when the shopper paid
- * (Paystack split), so refunds come from Farmkeke and, unless chargeFarm is
- * false, the farm's part is owed back from its next orders.
+ * A-72: decide the money. Refunds come from Farmkeke. Held payments (since
+ * 12 Dec 2026): the farm's part comes off its held share for the order, and
+ * the decision counts as confirming the order, so what's left is ready to pay
+ * out. Paystack split orders (17 Nov to 12 Dec 2026): the farm already has its
+ * share, so its part is owed back from its next payout. Either way, not when
+ * chargeFarm is false.
  * - released: no refund; the farm keeps its share.
  * - refunded: full refund, delivery fee included; the order is cancelled.
  * - split: part refund of the products (never the delivery fee).
@@ -253,13 +256,16 @@ export const resolve = mutation({
     });
 
     const label = `Dispute ${dispute.number}: ${args.outcome}`;
+    const held = order.heldAt !== undefined && order.payoutId === undefined;
+    const shareBefore = order.farmShareKobo ?? 0;
     if (args.outcome === "refunded") {
       const ended = await transition(
         ctx,
         order,
         "cancelled",
         actor,
-        { endedAt: now, escrow: "refunded", cancelReason: "dispute_refunded" },
+        // Held and not the farm's fault: its share stays held to pay it
+        { endedAt: now, escrow: held && !chargeFarm ? "held" : "refunded", cancelReason: "dispute_refunded" },
         label,
       );
       await refundOrder(ctx, ended, { kind: "full", reason: label, actor, disputeId: dispute._id, chargeFarm });
@@ -269,7 +275,7 @@ export const resolve = mutation({
         order,
         "completed",
         actor,
-        { endedAt: now, ...(args.outcome === "split" ? { escrow: "split" as const } : {}) },
+        { endedAt: now, ...(args.outcome === "split" && !held ? { escrow: "split" as const } : {}) },
         label,
       );
       if (args.outcome === "split") {
@@ -288,20 +294,31 @@ export const resolve = mutation({
       decidedBy: staff._id,
       staffReadAt: now,
     });
-    const after = (await ctx.db.get("orders", order._id))!;
+    // Held: the decision confirms the order; what's left of the farm's share is ready to pay out
+    let after = (await ctx.db.get("orders", order._id))!;
+    if (held && after.confirmedAt === undefined && (after.farmShareKobo ?? 0) > 0) {
+      await ctx.db.patch("orders", order._id, { confirmedAt: now, confirmedVia: "staff", confirmedById: staff._id, confirmNote: `Decided in ${dispute.number}` });
+      after = (await ctx.db.get("orders", order._id))!;
+    }
     const refund = refundKobo > 0 ? await ctx.db.query("refunds").withIndex("by_orderId", (q) => q.eq("orderId", order._id)).order("desc").first() : null;
     const debt = refund?.farmDebtKobo ?? 0;
+    const shareAfter = after.farmShareKobo ?? 0;
     const shopper =
       args.outcome === "refunded"
         ? `Full refund of ${naira(refundKobo)}. Banks usually take 3 to 10 working days to show it.`
         : args.outcome === "split"
           ? `Part refund of ${naira(refundKobo)} for the affected items. Banks usually take 3 to 10 working days to show it.`
           : "No refund. The order arrived as described.";
-    const farm =
-      args.outcome === "released"
+    const farm = held
+      ? args.outcome === "released"
+        ? `No refund. Farmkeke will pay your ${naira(shareAfter)} share to your bank.`
+        : shareAfter > 0
+          ? `Farmkeke refunded the shopper ${naira(refundKobo)}.${shareBefore > shareAfter ? ` ${naira(shareBefore - shareAfter)} of it comes off your share for this order.` : ""} Farmkeke will pay the remaining ${naira(shareAfter)} to your bank.`
+          : `Farmkeke refunded the shopper ${naira(refundKobo)}. There's nothing to pay you for this order.`
+      : args.outcome === "released"
         ? "No refund. You keep the full payment."
         : debt > 0
-          ? `Farmkeke refunded the shopper ${naira(refundKobo)}. ${naira(debt)} of it comes off your next orders.`
+          ? `Farmkeke refunded the shopper ${naira(refundKobo)}. ${naira(debt)} of it comes off your next payout.`
           : `Farmkeke refunded the shopper ${naira(refundKobo)}. You don't owe anything for it.`;
     await notifyConsumer(ctx, after, "dispute_resolved", `Decision on ${dispute.number}`, shopper);
     await notifyFarm(ctx, after, "dispute_resolved", `Decision on ${dispute.number}`, farm);

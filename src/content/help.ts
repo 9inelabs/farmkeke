@@ -21,13 +21,13 @@ export const FAQ: { topic: HelpTopic; question: string; answer: string }[] = [
     topic: "payment",
     question: "When does the farmer get paid?",
     answer:
-      "When you pay. Paystack sends the farm its share straight away, and Farmkeke keeps its fee and the delivery fee. Farmkeke doesn't hold your money.",
+      "After you confirm your order arrived in good condition. Until then, Farmkeke holds the farm's share of your payment. Farmkeke keeps its fee and the delivery fee.",
   },
   {
     topic: "payment",
     question: "What protects me if something goes wrong?",
     answer:
-      "Report it within a day of delivery or collection. Our team looks into it, and if you're owed money, Farmkeke refunds you, in full or for the affected items.",
+      "Report it from your order before you confirm you've received it. You can report it until Farmkeke pays the farm. Our team looks into it, and if you're owed money, Farmkeke refunds you, in full or for the affected items.",
   },
   {
     topic: "ordering",
@@ -45,7 +45,7 @@ export const FAQ: { topic: HelpTopic; question: string; answer: string }[] = [
     topic: "problem",
     question: "What if my produce arrives damaged?",
     answer:
-      "Tap Report a problem on the order within a day of delivery or collection, add photos, and tell us what happened. The farm has 12 hours to reply, and Farmkeke usually decides within a day. If you're owed a refund, Farmkeke sends it.",
+      "Tap Report a problem on the order before you confirm you've received it, add photos, and tell us what happened. The farm has 12 hours to reply, and Farmkeke usually decides within a day. If you're owed a refund, Farmkeke sends it.",
   },
   {
     topic: "ordering",
@@ -94,7 +94,7 @@ export const HOW_IT_WORKS: { title: string; body: string }[] = [
   },
   {
     title: "A day to report a problem",
-    body: "Check everything arrived. Something wrong? Report it within a day and we'll sort it out. Otherwise, your order closes.",
+    body: "Check everything arrived. All good? Confirm it, and Farmkeke pays the farm. Something wrong? Report it and we'll sort it out.",
   },
 ];
 

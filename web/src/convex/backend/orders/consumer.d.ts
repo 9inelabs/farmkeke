@@ -70,6 +70,7 @@ export declare const get: import("convex/server").RegisteredQuery<"public", {
     canMarkCollected: boolean;
     canReport: boolean;
     reportBy: number | null;
+    canConfirmReceipt: boolean;
     viewOnly: boolean;
     linkEmailHint: string | null;
     _id: import("convex/values").GenericId<"orders">;
@@ -212,6 +213,7 @@ export declare const find: import("convex/server").RegisteredQuery<"public", {
     canMarkCollected: boolean;
     canReport: boolean;
     reportBy: number | null;
+    canConfirmReceipt: boolean;
     viewOnly: boolean;
     linkEmailHint: string | null;
     _id: import("convex/values").GenericId<"orders">;
@@ -408,10 +410,9 @@ export declare const placedSummary: import("convex/server").RegisteredQuery<"pub
 } | null>>;
 /**
  * "It's arrived": the shopper marks a paid delivery delivered, without
- * waiting for staff (who may not have marked it out for delivery yet). The
- * farm was paid when the shopper paid (Paystack split), so this only starts
- * the day in which a problem can be reported (buyer protection); the order
- * closes by itself after that.
+ * waiting for staff (who may not have marked it out for delivery yet). It
+ * doesn't pay the farm: the shopper then checks the order and confirms it
+ * arrived in good condition (confirmReceipt), or reports a problem.
  */
 export declare const markArrived: import("convex/server").RegisteredMutation<"public", {
     orderId: import("convex/values").GenericId<"orders">;
@@ -419,10 +420,18 @@ export declare const markArrived: import("convex/server").RegisteredMutation<"pu
 /**
  * "Collected": the shopper confirms they have a pickup order when the farm
  * didn't scan their code (scanning is optional for the farm since 22 Nov
- * 2026). Like "It's arrived", it starts the day in which a problem can be
- * reported, then the order closes by itself.
+ * 2026). They collected it themselves, so it also counts as confirming it
+ * (held payments): the farm can be paid. Problems can still be reported until then.
  */
 export declare const markCollected: import("convex/server").RegisteredMutation<"public", {
+    orderId: import("convex/values").GenericId<"orders">;
+}, Promise<null>>;
+/**
+ * "I've received it": the shopper confirms a delivered (or collected) order
+ * arrived in good condition. Farmkeke holds the farm's share until then;
+ * staff can now pay the farm. A problem can still be reported until they do.
+ */
+export declare const confirmReceipt: import("convex/server").RegisteredMutation<"public", {
     orderId: import("convex/values").GenericId<"orders">;
 }, Promise<null>>;
 /** M-49 / W-44 step 1 (still signed in as the guest): a one-time link token. */

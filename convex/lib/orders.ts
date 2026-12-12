@@ -1,4 +1,4 @@
-// The order state machine, timeline, money ledger, payment (Paystack split) and refunds.
+// The order state machine, timeline, money ledger, payment (held for the farm, lib/payouts.ts) and refunds.
 // Every status change goes through `transition`, which writes an orderEvents
 // row with its actor. Every money movement writes a ledgerEntries row.
 import { ConvexError, type Infer } from "convex/values";
@@ -41,9 +41,11 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
   ready_for_collection: ["collected", "cancelled"],
   delivered: ["completed", "disputed"],
   collected: ["completed", "disputed"],
+  // Held payments: a closed order can still be reported until its money is
+  // released to the farm (disputes.open checks that)
   // Resolved by staff (Phase 3b): released or split → completed, refunded → cancelled
   disputed: ["completed", "cancelled"],
-  completed: [],
+  completed: ["disputed"],
   declined: [],
   expired: [],
   cancelled: [],
@@ -233,13 +235,13 @@ async function alertLowStock(ctx: MutationCtx, order: Doc<"orders">) {
 // Payment success
 
 /**
- * Marks a checkout paid. Paystack has already split the money (lib/split.ts):
- * each farm's share is on its way to the farm, Farmkeke has its commission
- * and the delivery fee, so a paid order is "released" at once and nothing is
- * held. `split` is each farm's part as the payment was made (worked out now
- * when not given). Billed orders were accepted before the bill, so their
- * farms just hear it's paid; older pickup checkouts paid at checkout still
- * wait for their farm (24h, scheduled expiry). Returns false if already handled.
+ * Marks a checkout paid. Since 12 Dec 2026 the whole payment goes to Farmkeke
+ * (lib/payouts.ts): each order holds its farm's share ("held", heldAt) until
+ * the order is confirmed and staff pay the farm. `split` is the parts the
+ * payment covered when it started (worked out now when not given). Billed
+ * orders were accepted before the bill, so their farms just hear it's paid;
+ * older pickup checkouts paid at checkout still wait for their farm (24h,
+ * scheduled expiry). Returns false if already handled.
  */
 export async function markCheckoutPaid(
   ctx: MutationCtx,
@@ -263,16 +265,14 @@ export async function markCheckoutPaid(
   for (const order of orders) {
     const part = parts.find((p) => p.orderId === order._id);
     const commissionKobo = part?.commissionKobo ?? commissionOn(order.itemsTotalKobo, rules.commissionBps);
-    const shareKobo = part?.shareKobo ?? order.itemsTotalKobo - commissionKobo;
-    const recoveredKobo = part?.recoveredKobo ?? 0;
-    const heldKobo = part?.heldKobo ?? 0;
+    const shareKobo = Math.max(0, order.itemsTotalKobo - commissionKobo);
     const money = {
-      escrow: "released" as const,
+      escrow: "held" as const,
       paidAt: payment.paidAt,
-      releasedAt: payment.paidAt,
+      heldAt: now,
       farmShareKobo: shareKobo,
       commissionKobo,
-      recoveredKobo,
+      recoveredKobo: 0,
     };
 
     let paid: Doc<"orders">;
@@ -288,42 +288,23 @@ export async function markCheckoutPaid(
       paid = await transition(ctx, order, "paid", SYSTEM, { ...money, respondBy, expiryJobId });
     }
 
-    // The ledger: what went where when Paystack split the payment
-    await ledger(ctx, paid, { kind: "farm_share", amountKobo: shareKobo, status: "done", note: "Sent by Paystack", simulated });
+    // The ledger: the farm's share held, Farmkeke's commission and the delivery fee
+    await ledger(ctx, paid, { kind: "hold", amountKobo: shareKobo, status: "done", note: "Held by Farmkeke until the order is confirmed", simulated });
     if (commissionKobo > 0) {
       await ledger(ctx, paid, { kind: "commission", amountKobo: commissionKobo, status: "done", note: `${rules.commissionBps / 100}%`, simulated });
     }
     if (order.deliveryFeeKobo > 0) {
       await ledger(ctx, paid, { kind: "delivery_fee", amountKobo: order.deliveryFeeKobo, status: "done", simulated });
     }
-    if (recoveredKobo !== 0) {
-      await ledger(ctx, paid, {
-        kind: "debt_recovered",
-        amountKobo: recoveredKobo,
-        status: "done",
-        note:
-          heldKobo > 0
-            ? `${naira(heldKobo)} share held for the farm's next order (under Paystack's ₦100 minimum)`
-            : recoveredKobo > 0
-              ? "Taken from this order's share for an earlier refund"
-              : "Credit added to this order's share",
-        simulated,
-      });
-      const farm = await ctx.db.get("farms", order.farmId);
-      if (farm !== null) await ctx.db.patch("farms", farm._id, { owedKobo: (farm.owedKobo ?? 0) - recoveredKobo });
-    }
 
-    const shareLine =
-      heldKobo > 0
-        ? `Your share, ${naira(heldKobo)}, is under ₦100, the smallest amount Paystack can send, so it's added to your share of your next order.`
-        : `Your share, ${naira(shareKobo)}${recoveredKobo > 0 ? ` (after ${naira(recoveredKobo)} for an earlier refund)` : ""}, comes from Paystack with its next settlement, less its fee.`;
+    const shareLine = `Your share, ${naira(shareKobo)}, is held by Farmkeke and paid to your bank once the shopper confirms they received the order in good condition.`;
     if (billed) {
       await notifyFarm(
         ctx,
         paid,
         "order_paid",
         `Order ${order.number} is paid`,
-        `${order.fulfilment === "delivery" || order.pickupPointId !== undefined ? "A Farmkeke rider will collect it. Have it ready." : "The shopper can collect it now. You can scan their pickup code when they come."} ${shareLine}`,
+        `${order.fulfilment === "delivery" || order.pickupPointId !== undefined ? "A Farmkeke rider will collect it. Have it ready." : "The shopper can collect it now. Scan their pickup code when they come."} ${shareLine}`,
       );
       await notifyConsumer(ctx, paid, "order_placed", `Order ${order.number} is paid`, "Thank you, we've received your payment.");
       // Pickup at the farm: ready since the farm accepted; the days to collect start now
@@ -342,38 +323,27 @@ export async function markCheckoutPaid(
   }
 
   // An order cancelled after the payment page opened, but paid for anyway:
-  // Paystack's split already sent that farm its share. Record it, refund the
-  // shopper for the whole order (from Farmkeke), and the farm owes its share
-  // back from its next orders.
+  // Farmkeke has the money, so the shopper is refunded for the whole order and
+  // the farm is owed nothing for it.
   for (const part of parts) {
     if (orders.some((o) => o._id === part.orderId)) continue;
     const order = await ctx.db.get("orders", part.orderId);
     if (order === null || order.escrow !== "none" || !ENDED.includes(order.status)) continue;
     const money = {
-      escrow: "released" as const,
+      escrow: "refunded" as const,
       paidAt: payment.paidAt,
-      releasedAt: payment.paidAt,
-      farmShareKobo: part.shareKobo,
-      commissionKobo: part.commissionKobo,
-      recoveredKobo: part.recoveredKobo,
+      heldAt: now,
+      farmShareKobo: 0,
+      commissionKobo: 0,
+      recoveredKobo: 0,
     };
     await ctx.db.patch("orders", order._id, money);
     const paid = { ...order, ...money };
     await logOrderEvent(ctx, order._id, "paid", SYSTEM, "Paid after it was cancelled: refunded in full");
-    await ledger(ctx, paid, { kind: "farm_share", amountKobo: part.shareKobo, status: "done", note: "Sent by Paystack", simulated });
-    if (part.commissionKobo > 0) await ledger(ctx, paid, { kind: "commission", amountKobo: part.commissionKobo, status: "done", simulated });
-    if (order.deliveryFeeKobo > 0) await ledger(ctx, paid, { kind: "delivery_fee", amountKobo: order.deliveryFeeKobo, status: "done", simulated });
-    if (part.recoveredKobo !== 0) {
-      await ledger(ctx, paid, { kind: "debt_recovered", amountKobo: part.recoveredKobo, status: "done", simulated });
-      const farm = await ctx.db.get("farms", order.farmId);
-      if (farm !== null) await ctx.db.patch("farms", farm._id, { owedKobo: (farm.owedKobo ?? 0) - part.recoveredKobo });
-    }
-    await ctx.db.patch("orders", order._id, { escrow: "refunded" });
-    await refundOrder(ctx, { ...paid, escrow: "refunded" }, {
+    await refundOrder(ctx, paid, {
       kind: "full",
       reason: "The order was cancelled before the payment went through",
       actor: SYSTEM,
-      chargeFarm: true,
     });
     await notifyConsumer(
       ctx,
@@ -391,11 +361,17 @@ export async function markCheckoutPaid(
 
 /**
  * Queues a refund to the original payment method and sends it. Full refunds
- * include the delivery fee; part refunds never do (PRD). Paystack split
- * orders (farmShareKobo set): Farmkeke pays the refund from its own balance,
- * and the farm owes back its portion (the refunded products minus Farmkeke's
- * commission on them), taken from its share of its next orders, unless staff
- * chose not to charge the farm (`chargeFarm: false`, e.g. the rider's fault).
+ * include the delivery fee; part refunds never do (PRD). Farmkeke pays every
+ * refund from its own balance.
+ * - Held orders (lib/payouts.ts) not yet paid out: the farm's share of the
+ *   refunded products (minus Farmkeke's commission on them) comes off the
+ *   share it's still owed. Nothing is owed back.
+ * - Orders already paid to the farm (a payout, or the Paystack split of
+ *   17 Nov to 12 Dec 2026): the farm owes that part back, taken from its next
+ *   payout (farms.owedKobo).
+ * Either way, not when staff chose not to charge the farm (`chargeFarm:
+ * false`, e.g. the rider's fault): then a held order is marked confirmed by
+ * staff so the farm is still paid its share.
  */
 export async function refundOrder(
   ctx: MutationCtx,
@@ -415,11 +391,14 @@ export async function refundOrder(
   const amountKobo = opts.kind === "full" ? order.totalKobo : Math.min(opts.amountKobo ?? 0, order.itemsTotalKobo);
   if (!Number.isInteger(amountKobo) || amountKobo <= 0) throw new ConvexError({ code: "INVALID_AMOUNT" });
   const provider = checkout.paymentProvider === "paystack" ? "paystack" : "simulated";
-  // What the farm owes back: its share of the refunded products
+  // The farm's part of it: its share of the refunded products
   const refundedItemsKobo = opts.kind === "full" ? order.itemsTotalKobo : amountKobo;
   const farmPart =
     order.itemsTotalKobo > 0 ? Math.round((refundedItemsKobo * (order.itemsTotalKobo - (order.commissionKobo ?? 0))) / order.itemsTotalKobo) : 0;
-  const farmDebtKobo = order.farmShareKobo !== undefined && opts.chargeFarm !== false && farmPart > 0 ? farmPart : undefined;
+  const chargeFarm = opts.chargeFarm !== false;
+  const held = order.heldAt !== undefined && order.payoutId === undefined;
+  const paidToFarm = order.farmShareKobo !== undefined && !held;
+  const farmDebtKobo = paidToFarm && chargeFarm && farmPart > 0 ? farmPart : undefined;
   const refundId = await ctx.db.insert("refunds", {
     orderId: order._id,
     checkoutId: order.checkoutId,
@@ -436,6 +415,22 @@ export async function refundOrder(
     actorId: opts.actor.id,
     farmDebtKobo,
   });
+  if (held) {
+    const share = order.farmShareKobo ?? 0;
+    if (chargeFarm && share > 0) {
+      // The refund comes out of the farm's held share
+      const left = opts.kind === "full" ? 0 : Math.max(0, share - farmPart);
+      await ctx.db.patch("orders", order._id, { farmShareKobo: left });
+    } else if (!chargeFarm && share > 0 && order.confirmedAt === undefined) {
+      // Not the farm's fault: it's still paid its share
+      await ctx.db.patch("orders", order._id, {
+        confirmedAt: Date.now(),
+        confirmedVia: "staff",
+        confirmedById: opts.actor.id,
+        confirmNote: `Refunded by Farmkeke, the farm is still paid: ${opts.reason}`,
+      });
+    }
+  }
   if (farmDebtKobo !== undefined) {
     const farm = await ctx.db.get("farms", order.farmId);
     if (farm !== null) await ctx.db.patch("farms", farm._id, { owedKobo: (farm.owedKobo ?? 0) + farmDebtKobo });
@@ -452,8 +447,8 @@ export async function refundOrder(
       ctx,
       order,
       "farm_debt",
-      `${naira(farmDebtKobo)} will come off your next orders`,
-      `Farmkeke refunded the shopper for order ${order.number}. Your share of that, ${naira(farmDebtKobo)}, comes off your share of your next orders.`,
+      `${naira(farmDebtKobo)} will come off your next payout`,
+      `Farmkeke refunded the shopper for order ${order.number}. Your share of that, ${naira(farmDebtKobo)}, comes off your next payout.`,
     );
   }
   await ledger(ctx, order, {
@@ -471,8 +466,8 @@ export async function refundOrder(
 
 /**
  * Ends an order before it was fulfilled and, if it was paid, refunds it in
- * full from Farmkeke, with the farm charged its share unless `chargeFarm` is
- * false (the farm already has it: Paystack split the payment).
+ * full from Farmkeke. A held order's share goes with it; an order already
+ * paid to the farm (Paystack split) is owed back unless `chargeFarm` is false.
  */
 export async function endWithFullRefund(
   ctx: MutationCtx,
@@ -484,14 +479,14 @@ export async function endWithFullRefund(
   putStockBack: boolean,
   chargeFarm = true,
 ) {
-  // Paid: Paystack split the payment, so Farmkeke refunds it
-  const wasPaid = order.farmShareKobo !== undefined && order.escrow === "released";
+  const wasPaid = order.farmShareKobo !== undefined && (order.escrow === "released" || order.escrow === "held");
   const ended = await transition(
     ctx,
     order,
     to,
     actor,
-    { ...patch, endedAt: Date.now(), escrow: wasPaid ? "refunded" : order.escrow },
+    // Held and not the farm's fault: its share stays held to pay it
+    { ...patch, endedAt: Date.now(), escrow: wasPaid ? (order.escrow === "held" && !chargeFarm ? "held" : "refunded") : order.escrow },
     reason,
   );
   if (order.expiryJobId) await cancelJob(ctx, order.expiryJobId);

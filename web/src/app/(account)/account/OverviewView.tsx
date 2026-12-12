@@ -1,7 +1,7 @@
 "use client";
 
 // W-43 Account overview: greeting, a "was delivered" banner when an order
-// just arrived (problems can be reported for a day), three summary cards, active orders and Buy again
+// just arrived (confirm it, or report a problem), three summary cards, active orders and Buy again
 // (orders.consumer.recentItems: recently bought items that can still be bought).
 import { useQuery } from "convex/react";
 import { PackageCheck } from "lucide-react";
@@ -65,7 +65,7 @@ function Overview() {
             <div className="text-base font-bold">
               {delivered.number} from {delivered.farmName} was {delivered.status === "collected" ? "collected" : "delivered"}
             </div>
-            <div className="mt-0.5 text-sm text-on-forest">Check everything arrived. Something wrong? Report it within a day.</div>
+            <div className="mt-0.5 text-sm text-on-forest">Check everything arrived, then confirm it on the order. Something wrong? Report a problem.</div>
           </div>
           <ButtonLink href={routes.order(delivered._id)} variant="lime" className="text-sm">
             View order

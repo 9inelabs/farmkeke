@@ -39,5 +39,5 @@ export function timingText(o: OrderRow, now: number): string {
 export const badgeFor = (o: Pick<OrderRow, "status" | "fulfilment">) =>
   statusBadge({ stage: stageOf(o.status), fulfilment: o.fulfilment });
 
-/** Reached the shopper: problems can be reported until the order closes a day later. */
+/** Reached the shopper: they confirm it arrived, or report a problem. */
 export const justArrived = (o: Pick<OrderRow, "status">) => o.status === "delivered" || o.status === "collected";

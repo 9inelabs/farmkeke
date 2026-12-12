@@ -75,7 +75,7 @@
             "**The farm** that receives your order: your name, the items you ordered, and what it needs to prepare and hand over your order.",
             "**The Farmkeke rider** delivering your order: your name, phone number, address, map pin and directions.",
             "**Shoppers**, for pickup orders: the farm's name, collection address, hours and phone number.",
-            "**Paystack** (payments, splitting each payment between farms and Farmkeke, and refunds): your email, amount and payment details; for farmers, bank account details, which Paystack keeps as the farm's subaccount.",
+            "**Paystack** (payments, refunds and paying farms): your email, amount and payment details; for farmers, bank account details, which Paystack uses to send the farm's payouts.",
             "**Termii** (text messages) and **Resend** (emails): your phone number or email address and the message.",
             "**Expo** (app notifications): your device token and the notification text.",
             "**Convex** (our database and file storage), where your information is stored.",
@@ -190,5 +190,5 @@
       "id": "s13"
     }
   ],
-  "updated": "10 December 2026"
+  "updated": "12 December 2026"
 }

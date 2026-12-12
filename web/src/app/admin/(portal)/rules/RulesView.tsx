@@ -16,7 +16,7 @@ import { dateTime } from "@/lib/format";
 
 const RULES = [
   { key: "farmerResponseHours", label: "Farm must accept within", unit: "hours", min: 1, max: 72, note: "Otherwise the order expires. The shopper hasn't paid yet, so nothing is refunded." },
-  { key: "unconfirmedAfterHours", label: "Shoppers can report a problem for", unit: "hours", min: 1, max: 168, note: "After delivery or collection. Then the order closes by itself." },
+  { key: "unconfirmedAfterHours", label: "Shoppers can report a problem for", unit: "hours", min: 1, max: 168, note: "After delivery or collection, the order closes by itself. Money held for the farm stays held until someone confirms; for orders paid before 12 Dec 2026, this is also the time to report a problem." },
   { key: "pickupHoldDays", label: "Pickup orders wait at the farm for", unit: "days", min: 1, max: 14, note: "The shopper's time to collect once the farm has it ready." },
   { key: "disputeReplyHours", label: "Farm must reply to a problem report within", unit: "hours", min: 1, max: 72, note: "After that, staff decide without the farm's reply." },
   { key: "disputeDecideHours", label: "Farmkeke decides a problem report within", unit: "hours", min: 1, max: 168, note: "Shown to the shopper and the farm as the decision time." },

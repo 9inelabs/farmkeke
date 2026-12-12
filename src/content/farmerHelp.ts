@@ -18,7 +18,7 @@ export const FARMER_GUIDES: { title: string; body: string }[] = [
   },
   {
     title: "When you get paid",
-    body: "When the buyer pays, which is after you accept, Paystack sends your share straight to your bank, usually by the next working day. If Farmkeke later refunds the buyer for a problem with your order, your part of it comes off your next orders.",
+    body: "Buyers pay after you accept, and Farmkeke holds your share. Once the buyer confirms the order arrived in good condition (or you scan their pickup code), Farmkeke pays your confirmed orders to your bank in one transfer, less Paystack's small transfer fee. Earnings shows what you're expecting: it's a reference, not a balance to withdraw. If Farmkeke refunds the buyer for a problem with your order, your part comes out of your share for that order.",
   },
   {
     title: "Going on holiday",

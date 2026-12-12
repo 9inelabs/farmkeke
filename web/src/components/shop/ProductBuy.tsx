@@ -310,7 +310,7 @@ export function BuyBox({
           title="Buyer protection"
           sub={
             <>
-              You pay only after the farm accepts. Something wrong? Report it within a day.{" "}
+              You pay only after the farm accepts, and the farm is paid once you confirm it arrived.{" "}
               <Link href={routes.buyerProtection} className="font-semibold">
                 How it works
               </Link>

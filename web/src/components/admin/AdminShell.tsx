@@ -122,7 +122,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const ridersPending = useQuery(admin.riders.pendingCount, me.can("riders.view") ? {} : "skip");
   const disputes = useQuery(admin.disputes.openCount, me.can("disputes.view") ? {} : "skip");
   const support = useQuery(admin.support.openCount, me.can("support.view") ? {} : "skip");
-  const money = useQuery(admin.money.overview, me.can("money.view") ? {} : "skip") as { refundsFailed: number; farmsWithProblem: number } | undefined;
+  const money = useQuery(admin.money.overview, me.can("money.view") ? {} : "skip") as
+    | { refundsFailed: number; readyFarms: number; payoutsFailed: number }
+    | undefined;
   const toPrice = useQuery(admin.dispatch.needsPriceCount, me.can("dispatch.manage") ? {} : "skip");
   const counts: Record<Badge, number> = {
     alerts: alerts ?? 0,
@@ -133,7 +135,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     disputes: disputes ?? 0,
     support: support ?? 0,
     moneyProblems: money?.refundsFailed ?? 0,
-    farmsNotPayable: money?.farmsWithProblem ?? 0,
+    // Farms with confirmed orders to pay, and payouts Paystack didn't send
+    payoutsToSend: (money?.readyFarms ?? 0) + (money?.payoutsFailed ?? 0),
     deliveryToPrice: toPrice ?? 0,
   };
   const groups = visibleNav(me.can);

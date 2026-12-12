@@ -458,13 +458,15 @@ async function orderEmail(ctx: QueryCtx, n: Doc<"notifications">, user: Doc<"use
     }
     case "order_delivered":
     case "order_collected": {
-      // A day to report a problem; then the order closes (orders/system.flagUnconfirmed)
+      // A day to report a problem; then the order closes (orders/system.flagUnconfirmed).
+      // Held payments: no window; the shopper is asked to confirm instead.
       const closesAt = reportBy(order, await getRules(ctx));
       return orderDeliveredEmail({
         ...ref,
         how: n.kind === "order_collected" ? "collected" : "delivered",
         reportBy: closesAt === null ? undefined : lagosTime(closesAt),
         isGuest,
+        held: order.heldAt !== undefined && order.confirmedAt === undefined,
       });
     }
     case "order_declined":

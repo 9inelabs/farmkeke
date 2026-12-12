@@ -1,13 +1,17 @@
-// Paystack split payments (17 Nov 2026): farms are Paystack subaccounts,
-// every payment is split the moment it's made, refunds come from Farmkeke and
-// the farm's part is recovered from its next orders, and problems can only be
-// reported until the order closes a day after delivery.
+// Held payments (12 Dec 2026): every payment lands in Farmkeke's Paystack
+// balance with no split. Each farm's share is held until the shopper (or the
+// code at the farm, or staff by phone) confirms the order, then staff pay the
+// farm from Admin, Money, Payouts by Paystack transfer (fee and any older
+// refund debt off the payout). Refunds before then come out of the held share.
+// Problems can be reported until the farm is paid. Orders paid under the old
+// split (17 Nov to 12 Dec 2026) keep the day's report window.
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 import { modules } from "./modules";
 import { as, deliver, paidOrder } from "./orderFlow";
+import { afterTransferFee, payoutAmounts, paystackTransferFee } from "../convex/lib/payouts";
 import { grantStaff } from "./staff";
 
 beforeEach(() => {
@@ -36,6 +40,8 @@ async function seed(t: ReturnType<typeof convexTest>) {
     const farmerA = await user({ name: "Farmer A", email: "a@example.com", phone: "+2348030000001" });
     const farmerB = await user({ name: "Farmer B", email: "b@example.com", phone: "+2348030000002" });
     const admin = await user({ name: "Sam Admin", email: "sam@example.com", staffRole: "super_admin" });
+    const finance = await user({ name: "Fin", email: "fin@example.com", staffRole: "finance" });
+    const support = await user({ name: "Sue", email: "sue@example.com", staffRole: "support" });
     const unitId = await ctx.db.insert("units", { slug: "basket", singular: "basket", plural: "baskets", sortOrder: 1, retired: false });
     const areaId = await ctx.db.insert("serviceAreas", { state: "Imo", name: "New Owerri", lga: "Owerri North", deliveryFeeKobo: 100000, active: true, sortOrder: 1 });
     const appId = await ctx.db.insert("farmerApplications", { userId: farmerA.id, status: "approved", categoryIds: [], seasons: [], collectionHours: [] });
@@ -52,19 +58,26 @@ async function seed(t: ReturnType<typeof convexTest>) {
       await ctx.db.insert("listings", { farmId, status: "live", name, photoIds: [], units: [{ unitId, priceKobo, stock: 50, minOrder: 1 }], delivery: true, pickup: true, liveAt: Date.now() });
     const tomatoes = await listing(farmA, "Tomatoes", 450000);
     const yams = await listing(farmB, "Yams", 300000);
-    return { guest, account, farmerA, farmerB, admin, unitId, areaId, farmA, farmB, tomatoes, yams };
+    return { guest, account, farmerA, farmerB, admin, finance, support, unitId, areaId, farmA, farmB, tomatoes, yams };
   });
 }
 
-test("one payment for two farms: each farm's flat share, one with a debt and one with a credit", async () => {
+test("one payment for two farms: no split; each farm's share is held, and debts and credits wait for the payout", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
   const calls: { url: string; body: any }[] = [];
+  let txAmount = 0;
   vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
     const body = init?.body ? JSON.parse(init.body) : undefined;
     calls.push({ url, body });
     const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
-    if (url.endsWith("/split")) return ok({ split_code: "SPL_1" });
-    if (url.endsWith("/transaction/initialize")) return ok({ authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: body.reference });
+    if (url.endsWith("/transaction/initialize")) {
+      txAmount = body.amount;
+      return ok({ authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: body.reference });
+    }
+    if (url.includes("/transaction/verify/")) {
+      const reference = decodeURIComponent(url.split("/transaction/verify/")[1]!);
+      return ok({ reference, status: "success", amount: txAmount, currency: "NGN", channel: "card", paid_at: new Date().toISOString(), customer: { email: "x@y.z" } });
+    }
     return new Response(JSON.stringify({ status: false, message: "unexpected" }), { status: 400 });
   });
   const t = convexTest(schema, modules);
@@ -89,39 +102,40 @@ test("one payment for two farms: each farm's flat share, one with a debt and one
   await expect(shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "card" })).rejects.toThrow(/BILL_NOT_READY/);
   await as(t, s.farmerB).mutation(api.orders.farmer.accept, { orderId: b.orderId });
   await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "card" });
-  // A: 900,000 - 5% (45,000) - 100,000 owed = 755,000. B: 300,000 - 15,000 + 10,000 credit = 295,000
-  expect(calls.find((c) => c.url.endsWith("/split"))!.body.subaccounts).toEqual([
-    { subaccount: "ACCT_A", share: 755000 },
-    { subaccount: "ACCT_B", share: 295000 },
-  ]);
-  expect(calls.find((c) => c.url.endsWith("/transaction/initialize"))!.body).toMatchObject({ amount: 1200000, split_code: "SPL_1" });
+  expect(calls.some((c) => c.url.endsWith("/split"))).toBe(false);
+  const init = calls.find((c) => c.url.endsWith("/transaction/initialize"))!.body;
+  expect(init).toMatchObject({ amount: 1200000 });
+  expect(init.split_code).toBeUndefined();
+  // Each farm's share: its products less 5%; nothing taken for debts at payment
   const attempt = await t.run(async (ctx) => (await ctx.db.query("paymentAttempts").collect())[0]!);
-  expect(attempt.split!.map((p) => [p.shareKobo, p.commissionKobo, p.recoveredKobo])).toEqual([[755000, 45000, 100000], [295000, 15000, -10000]]);
+  expect(attempt.split!.map((p) => [p.shareKobo, p.commissionKobo, p.recoveredKobo])).toEqual([[855000, 45000, 0], [285000, 15000, 0]]);
+  expect(await shopper.action(api.payments.checkout.verify, { checkoutId: placed.checkoutId })).toEqual({ status: "paid", paid: true });
+  const r = await t.run(async (ctx) => ({
+    a: (await ctx.db.get(a.orderId))!, b: (await ctx.db.get(b.orderId))!,
+    farmA: (await ctx.db.get(s.farmA))!, farmB: (await ctx.db.get(s.farmB))!,
+  }));
+  expect(r.a).toMatchObject({ escrow: "held", farmShareKobo: 855000, recoveredKobo: 0 });
+  expect(r.b).toMatchObject({ escrow: "held", farmShareKobo: 285000, recoveredKobo: 0 });
+  expect(r.a.heldAt).toBeDefined();
+  expect([r.farmA.owedKobo, r.farmB.owedKobo]).toEqual([100000, -10000]);
+  // The farm is told its money is held until the shopper confirms
+  const told = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.side === "farm" && n.kind === "order_paid"));
+  expect(told[0]!.body).toMatch(/held/i);
 });
 
-test("a debt bigger than the order takes the whole share; the share never goes past the order's total", async () => {
-  const t = convexTest(schema, modules);
-  const s = await seed(t);
-  await t.run(async (ctx) => {
-    await ctx.db.patch(s.farmA, { owedKobo: 2_000_000 });
-    await ctx.db.patch(s.farmB, { owedKobo: -5_000_000 });
-  });
-  await paidOrder(t, s, s.account, "pickup", 1);
-  const farmA = await t.run(async (ctx) => (await ctx.db.get(s.farmA))!);
-  expect(farmA.owedKobo).toBe(2_000_000 - 427500);
-  const order = await t.run(async (ctx) => (await ctx.db.query("orders").collect())[0]!);
-  expect(order).toMatchObject({ farmShareKobo: 0, recoveredKobo: 427500 });
-
-  // A huge credit can't make Paystack send more than the order brought in
-  const placed = await as(t, s.account).mutation(api.checkout.place, {
-    items: [{ listingId: s.yams, unitId: s.unitId, quantity: 1, priceKobo: 300000 }],
-    fulfilment: "pickup", expectedTotalKobo: 300000, contact: { name: "Ada Obi", phone: "08031112222" },
-  });
-  await as(t, s.farmerB).mutation(api.orders.farmer.accept, { orderId: placed.orders[0].orderId });
-  await as(t, s.account).mutation(api.payments.checkout.markPaidTest, { checkoutId: placed.checkoutId });
-  const yamOrder = await t.run(async (ctx) => (await ctx.db.get(placed.orders[0].orderId))!);
-  expect(yamOrder).toMatchObject({ farmShareKobo: 300000, recoveredKobo: 285000 - 300000 });
-  expect(await t.run(async (ctx) => (await ctx.db.get(s.farmB))!.owedKobo)).toBe(-5_000_000 + 15000);
+test("payout sums: Paystack's transfer fee by band, older debts and credits, never more than the shares", () => {
+  expect([paystackTransferFee(1), paystackTransferFee(500000), paystackTransferFee(500001), paystackTransferFee(5000000), paystackTransferFee(5000001)]).toEqual([1000, 1000, 2500, 2500, 5000]);
+  // The fee comes off the amount: what's sent sits in the fee's own band
+  expect(afterTransferFee(501000)).toEqual({ feeKobo: 1000, amountKobo: 500000 });
+  expect(afterTransferFee(502000)).toEqual({ feeKobo: 2500, amountKobo: 499500 });
+  expect(payoutAmounts(855000, 0)).toEqual({ grossKobo: 855000, debtKobo: 0, feeKobo: 2500, amountKobo: 852500 });
+  // A debt comes off; one bigger than the shares takes them all and leaves the rest owed
+  expect(payoutAmounts(285000, 100000)).toEqual({ grossKobo: 285000, debtKobo: 100000, feeKobo: 1000, amountKobo: 184000 });
+  expect(payoutAmounts(285000, 900000)).toMatchObject({ debtKobo: 285000, amountKobo: 0 });
+  // A credit is added
+  expect(payoutAmounts(285000, -10000)).toEqual({ grossKobo: 285000, debtKobo: -10000, feeKobo: 1000, amountKobo: 294000 });
+  // Less than the fee: nothing to send
+  expect(payoutAmounts(500, 0)).toMatchObject({ amountKobo: 0 });
 });
 
 test("subaccounts: created, updated on a bank change, failures told to staff once, retried by the cron", async () => {
@@ -162,7 +176,7 @@ test("subaccounts: created, updated on a bank change, failures told to staff onc
   expect(farm.subaccountError).toBe("Account details are invalid");
   const alerts = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.kind === "subaccount_failed"));
   expect(alerts).toHaveLength(1);
-  expect(alerts[0]).toMatchObject({ side: "staff", title: "Ada Greens can't be paid yet" });
+  expect(alerts[0]).toMatchObject({ side: "staff", title: "Paystack subaccount failed for Ada Greens" });
 
   // The hourly sweep retries farms with a problem or no subaccount
   expect(await t.mutation(internal.payments.subaccounts.syncMissing, {})).toEqual({ scheduled: 1 });
@@ -179,71 +193,166 @@ test("subaccounts: created, updated on a bank change, failures told to staff onc
   expect(calls).toHaveLength(0);
 });
 
-test("problems can be reported until the order closes a day after delivery; a full refund the farm isn't charged for", async () => {
+test("problems can be reported until the farm is paid, however long after delivery; full refunds while held", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);
   const guest = as(t, s.guest);
-  const late = await paidOrder(t, s, s.guest, "delivery", 1, "g@example.com");
-  await deliver(t, s, late);
-  vi.advanceTimersByTime(25 * HOUR);
-  await expect(guest.mutation(api.disputes.open, { orderId: late, itemIndexes: [0], note: "Soft", photoIds: [], reason: "damaged" })).rejects.toThrow(/REPORT_WINDOW_CLOSED/);
-  await t.mutation(internal.orders.system.flagUnconfirmed, {});
-  expect(await t.run(async (ctx) => (await ctx.db.get(late))!.status)).toBe("completed");
-
-  // Reported in time, refunded in full; the rider was at fault, so the farm isn't charged
+  const admin = as(t, s.admin);
+  // Delivered, closed a day later, still held: reportable days on
   const orderId = await paidOrder(t, s, s.guest, "delivery", 1, "g@example.com");
   await deliver(t, s, orderId);
-  vi.advanceTimersByTime(20 * HOUR);
-  const { disputeId } = await guest.mutation(api.disputes.open, { orderId, itemIndexes: [], note: "Never came", photoIds: [], reason: "not_received" });
-  // An open problem keeps the order from closing
-  vi.advanceTimersByTime(10 * HOUR);
+  vi.advanceTimersByTime(25 * HOUR);
   await t.mutation(internal.orders.system.flagUnconfirmed, {});
+  expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!.status)).toBe("completed");
+  vi.advanceTimersByTime(5 * 24 * HOUR);
+  expect((await guest.query(api.orders.consumer.get, { orderId }))!).toMatchObject({ canReport: true, reportBy: null });
+  const { disputeId } = await guest.mutation(api.disputes.open, { orderId, itemIndexes: [], note: "Never came", photoIds: [], reason: "not_received" });
   expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!.status)).toBe("disputed");
-  await as(t, s.admin).mutation(api.admin.disputes.resolve, { disputeId, outcome: "refunded", note: "Refunded", reason: "Rider lost it", chargeFarm: false });
+  // A reported problem isn't ready to pay
+  const queue = await as(t, s.finance).query(api.admin.payouts.queue, {});
+  expect(queue.problems.map((o: any) => o.orderId)).toEqual([orderId]);
+  expect(queue.ready).toEqual([]);
+
+  // Refunded in full; the rider was at fault, so the farm is still paid its held share
+  await admin.mutation(api.admin.disputes.resolve, { disputeId, outcome: "refunded", note: "Refunded", reason: "Rider lost it", chargeFarm: false });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   const r = await t.run(async (ctx) => ({
     order: (await ctx.db.get(orderId))!,
     refund: (await ctx.db.query("refunds").collect())[0]!,
     farm: (await ctx.db.get(s.farmA))!,
   }));
-  expect(r.order).toMatchObject({ status: "cancelled", escrow: "refunded" });
+  expect(r.order).toMatchObject({ status: "cancelled", escrow: "held", farmShareKobo: 427500, confirmedVia: "staff" });
   expect(r.refund).toMatchObject({ kind: "full", amountKobo: 550000, status: "processed" });
   expect(r.refund.farmDebtKobo ?? 0).toBe(0);
   expect(r.farm.owedKobo ?? 0).toBe(0);
+  expect((await as(t, s.finance).query(api.admin.payouts.queue, {})).ready[0]).toMatchObject({ grossKobo: 427500 });
+
+  // The farm's fault: refunded in full from the held share, nothing left to pay and nothing owed
+  const second = await paidOrder(t, s, s.guest, "delivery", 1, "g@example.com");
+  await deliver(t, s, second);
+  const opened = await guest.mutation(api.disputes.open, { orderId: second, itemIndexes: [0], note: "All rotten", photoIds: [], reason: "damaged" });
+  await admin.mutation(api.admin.disputes.resolve, { disputeId: opened.disputeId, outcome: "refunded", note: "Refunded", reason: "Rotten" });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(await t.run(async (ctx) => (await ctx.db.get(second))!)).toMatchObject({ status: "cancelled", escrow: "refunded", farmShareKobo: 0 });
+  expect((await t.run(async (ctx) => ctx.db.get(s.farmA)))!.owedKobo ?? 0).toBe(0);
 });
 
-test("farmer earnings: shares paid, the fee, refunds owed and paid back; the dashboard's last 30 days", async () => {
+test("confirming by phone and releasing need Pay farms: Founder and Finance can, Support can't; every step audited", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const orderId = await paidOrder(t, s, s.guest, "delivery", 1, "g@example.com");
+  await deliver(t, s, orderId);
+  const support = as(t, s.support);
+  const finance = as(t, s.finance);
+  // Support can see Money but not move it
+  await expect(support.mutation(api.admin.payouts.confirmByPhone, { orderId, note: "Called" })).rejects.toThrow();
+  await expect(finance.mutation(api.admin.payouts.confirmByPhone, { orderId, note: "  " })).rejects.toThrow();
+  // Not delivered yet can't be confirmed
+  const early = await paidOrder(t, s, s.guest, "delivery", 1, "g@example.com");
+  await expect(finance.mutation(api.admin.payouts.confirmByPhone, { orderId: early, note: "Called" })).rejects.toThrow();
+
+  await finance.mutation(api.admin.payouts.confirmByPhone, { orderId, note: "Called the shopper: all fine" });
+  expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!)).toMatchObject({ confirmedVia: "staff", confirmNote: "Called the shopper: all fine" });
+  await expect(support.mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [orderId] })).rejects.toThrow();
+  const { payoutId } = await as(t, s.admin).mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [orderId] });
+  // A farm's own orders only
+  await expect(finance.mutation(api.admin.payouts.release, { farmId: s.farmB, orderIds: [early] })).rejects.toThrow(/NOT_FOUND/);
+  const audit = await t.run(async (ctx) => (await ctx.db.query("auditLog").collect()).map((a) => a.action));
+  expect(audit).toEqual(expect.arrayContaining(["order.confirm_by_phone", "payout.release"]));
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(await t.run(async (ctx) => (await ctx.db.get(payoutId))!.status)).toBe("sent");
+});
+
+test("a payout Paystack refuses: marked failed, the farm is told, staff send it again with a fresh reference", async () => {
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  let refuse = true;
+  const transfers: any[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
+    const body = init?.body ? JSON.parse(init.body) : undefined;
+    const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
+    if (url.endsWith("/transferrecipient")) return ok({ recipient_code: "RCP_A" });
+    if (url.endsWith("/transfer")) {
+      transfers.push(body);
+      if (refuse) return new Response(JSON.stringify({ status: false, message: "Your balance is not enough to fulfil this request" }), { status: 400 });
+      return ok({ transfer_code: "TRF_2", status: "success" });
+    }
+    return new Response(JSON.stringify({ id: "x" }), { status: 200 });
+  });
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  // Paid in test mode, then a live key for the payout
+  delete process.env.PAYSTACK_SECRET_KEY;
+  const orderId = await paidOrder(t, s, s.account, "pickup", 1);
+  await deliver(t, s, orderId);
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  const finance = as(t, s.finance);
+  const { payoutId } = await finance.mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [orderId] });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  let payout = await t.run(async (ctx) => (await ctx.db.get(payoutId))!);
+  expect(payout).toMatchObject({ status: "failed", failureReason: "Your balance is not enough to fulfil this request" });
+  const failedNote = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).find((n) => n.kind === "payout_failed"));
+  expect(failedNote).toMatchObject({ side: "farm" });
+  // The order stays paid out (not held again) while staff deal with it
+  expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!)).toMatchObject({ escrow: "released", payoutId });
+  expect((await as(t, s.farmerA).query(api.orders.farmer.get, { orderId }))!.payout).toMatchObject({ stage: "payout_failed" });
+
+  refuse = false;
+  await expect(finance.mutation(api.admin.payouts.retry, { payoutId, reason: " " })).rejects.toThrow();
+  await finance.mutation(api.admin.payouts.retry, { payoutId, reason: "Topped up the balance" });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  payout = await t.run(async (ctx) => (await ctx.db.get(payoutId))!);
+  expect(payout).toMatchObject({ status: "sent", reference: "FKP-10001-2" });
+  expect(transfers.map((x) => x.reference)).toEqual(["FKP-10001", "FKP-10001-2"]);
+  await expect(finance.mutation(api.admin.payouts.retry, { payoutId, reason: "again" })).rejects.toThrow(/WRONG_STATUS/);
+});
+
+test("farmer earnings: expected payouts as a reference, then paid; the fee; the dashboard", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);
   const farmer = as(t, s.farmerA);
-  // Two paid orders, one refunded by Farmkeke (the farm owes its share back)
+  // Three paid orders: one collected (confirmed by the code), one refunded by Farmkeke, one still to collect
   const first = await paidOrder(t, s, s.account, "pickup", 1);
+  await deliver(t, s, first);
   const second = await paidOrder(t, s, s.account, "pickup", 1);
   await as(t, s.admin).mutation(api.admin.orders.cancel, { orderId: second, reason: "Farm can't supply" });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
-  // A third order pays some of the debt back
   await paidOrder(t, s, s.account, "pickup", 1);
 
-  const summary = (await farmer.query(api.earnings.summary, {}))!;
-  // 427,500 + 427,500 shares sent; the third share was taken for the debt
-  expect(summary).toMatchObject({ earnedKobo: 855000, paidOrders: 3, commissionKobo: 67500, owedKobo: 0, creditKobo: 0, recoveredKobo: 427500, paystack: "test" });
+  let summary = (await farmer.query(api.earnings.summary, {}))!;
+  expect(summary).toMatchObject({
+    earnedKobo: 0, paidOrders: 0, owedKobo: 0, paystack: "test",
+    expected: { totalKobo: 855000, readyKobo: 427500, waitingKobo: 427500, problemKobo: 0, orders: 2 },
+    payouts: [],
+  });
+  expect((await farmer.query(api.orders.farmer.dashboard, {}))!).toMatchObject({ expectedKobo: 855000, owedKobo: 0 });
+  expect((await farmer.query(api.orders.farmer.get, { orderId: first }))!.payout).toMatchObject({ stage: "ready", shareKobo: 427500 });
+  expect((await farmer.query(api.orders.farmer.get, { orderId: second }))!.payout).toMatchObject({ stage: "nothing_due" });
+
+  await as(t, s.finance).mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [first] });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  summary = (await farmer.query(api.earnings.summary, {}))!;
+  expect(summary).toMatchObject({
+    earnedKobo: 427500, paidOrders: 1,
+    expected: { totalKobo: 427500, readyKobo: 0, waitingKobo: 427500, orders: 1 },
+  });
+  expect(summary.payouts).toHaveLength(1);
+  expect(summary.payouts[0]).toMatchObject({ amountKobo: 426500, feeKobo: 1000, status: "sent", orders: 1 });
   const tx = await farmer.query(api.earnings.transactions, { paginationOpts: { numItems: 20, cursor: null } });
-  expect(tx.page.map((e: any) => e.direction).sort()).toEqual(["fee", "fee", "fee", "in", "in", "in", "owed", "recovered"]);
-  const dash = (await farmer.query(api.orders.farmer.dashboard, {}))!;
-  expect(dash).toMatchObject({ paid30dKobo: 855000, owedKobo: 0 });
-  // The farm's own view of an order shows what Paystack sent, and the fee
+  const directions = tx.page.map((e: any) => [e.kind, e.direction]);
+  expect(directions).toContainEqual(["transfer_fee", "fee"]);
+  expect(directions).toContainEqual(["farm_share", "in"]);
+  // The farm's own view of an order shows its share and the fee
   const view = (await farmer.query(api.orders.farmer.get, { orderId: first }))!;
-  expect(view.money).toMatchObject({ productKobo: 450000, feeKobo: 22500, recoveredKobo: 0, netKobo: 427500, final: true });
+  expect(view.money).toMatchObject({ productKobo: 450000, feeKobo: 22500, netKobo: 427500 });
+  expect(view.payout).toMatchObject({ stage: "paid" });
   // Another farm sees none of it
-  expect(await as(t, s.farmerB).query(api.earnings.summary, {})).toMatchObject({ earnedKobo: 0, paidOrders: 0 });
+  expect(await as(t, s.farmerB).query(api.earnings.summary, {})).toMatchObject({ earnedKobo: 0, paidOrders: 0, expected: { totalKobo: 0 } });
 
   // Audit PERF-01: the totals kept on the farm match a full recount of the ledger
   const kept = (await t.run(async (ctx) => (await ctx.db.get(s.farmA))!.ledgerTotals))!;
-  expect(kept).toMatchObject({ earnedKobo: 855000, paidOrders: 3, commissionKobo: 67500, recoveredKobo: 427500, complete: true });
-  expect(kept.lastPaidAt).toBe(summary.lastPaid?.at);
-  // The backfill recomputes the same totals, and fills them in for a farm that had none
+  expect(kept).toMatchObject({ earnedKobo: 427500, paidOrders: 1, complete: true });
   await t.run(async (ctx) => ctx.db.patch(s.farmA, { ledgerTotals: undefined }));
-  expect((await farmer.query(api.earnings.summary, {}))!).toMatchObject({ earnedKobo: 855000, paidOrders: 3 });
+  expect((await farmer.query(api.earnings.summary, {}))!).toMatchObject({ earnedKobo: 427500, paidOrders: 1 });
   await t.mutation(internal.maintenance.backfillLedgerTotals, {});
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   expect((await t.run(async (ctx) => (await ctx.db.get(s.farmA))!.ledgerTotals))).toMatchObject({ ...kept });
@@ -277,7 +386,7 @@ test("a farm's order cancelled after the bill went out: the bill is re-totalled;
   expect(bill).toMatchObject({ totalKobo: 450000 });
   await shopper.mutation(api.payments.checkout.markPaidTest, { checkoutId: placed.checkoutId });
   const after = await t.run(async (ctx) => ({ a: (await ctx.db.get(a.orderId))!, b: (await ctx.db.get(b.orderId))!, refunds: await ctx.db.query("refunds").collect() }));
-  expect(after.a).toMatchObject({ escrow: "released", farmShareKobo: 427500 });
+  expect(after.a).toMatchObject({ escrow: "held", farmShareKobo: 427500 });
   expect(after.b).toMatchObject({ status: "cancelled", escrow: "none" });
   expect(after.refunds).toHaveLength(0);
 
@@ -292,7 +401,7 @@ test("a farm's order cancelled after the bill went out: the bill is re-totalled;
   await expect(shopper.mutation(api.payments.checkout.markPaidTest, { checkoutId: second.checkoutId })).rejects.toThrow(/CHECKOUT_EXPIRED/);
 });
 
-test("paid on Paystack after one farm's order was cancelled: that farm's share is owed back and the shopper refunded for it", async () => {
+test("paid on Paystack after one farm's order was cancelled: the shopper is refunded for it from the money held, the farm owes nothing", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
   const calls: { url: string; body: any }[] = [];
   let txAmount = 0;
@@ -325,12 +434,9 @@ test("paid on Paystack after one farm's order was cancelled: that farm's share i
   const [a, b] = placed.orders;
   await as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId: a.orderId });
   await as(t, s.farmerB).mutation(api.orders.farmer.accept, { orderId: b.orderId });
-  // The shopper opens Paystack: the split covers both farms
+  // The shopper opens Paystack for both farms' orders
   await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "card" });
-  expect(calls.find((c) => c.url.endsWith("/split"))!.body.subaccounts).toEqual([
-    { subaccount: "ACCT_A", share: 427500 },
-    { subaccount: "ACCT_B", share: 285000 },
-  ]);
+  expect(calls.find((c) => c.url.endsWith("/transaction/initialize"))!.body).toMatchObject({ amount: 750000 });
   // Farmkeke cancels farm B's order while the payment page is open, then the shopper pays the old total
   await as(t, s.admin).mutation(api.admin.orders.cancel, { orderId: b.orderId, reason: "Farm B ran out" });
   expect(await shopper.action(api.payments.checkout.verify, { checkoutId: placed.checkoutId })).toEqual({ status: "paid", paid: true });
@@ -344,17 +450,19 @@ test("paid on Paystack after one farm's order was cancelled: that farm's share i
     ledgerB: (await ctx.db.query("ledgerEntries").withIndex("by_orderId", (q) => q.eq("orderId", b.orderId)).collect()).map((e) => [e.kind, e.amountKobo]),
   }));
   // Pickup at the farm: ready to collect since it was accepted (22 Nov 2026)
-  expect(r.a).toMatchObject({ status: "ready_for_collection", escrow: "released", farmShareKobo: 427500 });
-  // Farm B got its share from Paystack anyway: it owes it back; the shopper gets farm B's whole order back
-  expect(r.b).toMatchObject({ status: "cancelled", escrow: "refunded", farmShareKobo: 285000 });
-  expect(r.farmB.owedKobo).toBe(285000);
+  expect(r.a).toMatchObject({ status: "ready_for_collection", escrow: "held", farmShareKobo: 427500 });
+  // Farm B's order was cancelled: nothing is held for it, and the shopper gets its whole order back
+  expect(r.b).toMatchObject({ status: "cancelled", escrow: "refunded", farmShareKobo: 0 });
+  expect(r.farmB.owedKobo ?? 0).toBe(0);
   expect(r.refunds).toHaveLength(1);
-  expect(r.refunds[0]).toMatchObject({ orderId: b.orderId, kind: "full", amountKobo: 300000, farmDebtKobo: 285000 });
+  expect(r.refunds[0]).toMatchObject({ orderId: b.orderId, kind: "full", amountKobo: 300000 });
+  expect(r.refunds[0]!.farmDebtKobo).toBeUndefined();
   expect(calls.find((c) => c.url.endsWith("/refund"))!.body).toMatchObject({ amount: 300000 });
-  expect(r.ledgerB).toEqual([["farm_share", 285000], ["commission", 15000], ["farm_debt", 285000], ["refund", 300000]]);
+  expect(r.ledgerB.map((e) => e[0])).not.toContain("farm_debt");
+  expect(r.ledgerB).toContainEqual(["refund", 300000]);
 });
 
-test("approving a farm sets it up with Paystack; a saved-card payment carries the split too", async () => {
+test("approving a farm makes no Paystack subaccount (payouts go by transfer); a saved-card payment has no split and is held", async () => {
   process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
   const calls: { url: string; method: string; body: any }[] = [];
   vi.stubGlobal("fetch", async (url: string, init?: { body?: string; method?: string }) => {
@@ -362,7 +470,6 @@ test("approving a farm sets it up with Paystack; a saved-card payment carries th
     calls.push({ url, method: init?.method ?? "GET", body });
     const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
     if (url.endsWith("/subaccount")) return ok({ subaccount_code: "ACCT_GREEN" });
-    if (url.endsWith("/split")) return ok({ split_code: "SPL_9" });
     if (url.endsWith("/transaction/charge_authorization")) {
       return ok({ reference: body.reference, status: "success", amount: body.amount, currency: "NGN", channel: "card", paid_at: new Date().toISOString(),
         authorization: { authorization_code: body.authorization_code, card_type: "visa", last4: "4081", exp_month: "12", exp_year: "2030", reusable: true, signature: "SIG_1" },
@@ -390,10 +497,11 @@ test("approving a farm sets it up with Paystack; a saved-card payment carries th
   await as(t, s.admin).mutation(api.admin.farmerRequests.approve, { applicationId: app.appId, reason: "All checks passed" });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
   const farm = await t.run(async (ctx) => await ctx.db.query("farms").withIndex("by_userId", (q) => q.eq("userId", app.id)).unique());
-  expect(farm).toMatchObject({ name: "Green Acres", paystackSubaccountCode: "ACCT_GREEN" });
-  expect(calls.find((c) => c.url.endsWith("/subaccount"))).toMatchObject({ method: "POST", body: { business_name: "Green Acres", settlement_bank: "058", account_number: "0123456780" } });
+  expect(farm).toMatchObject({ name: "Green Acres", bankCode: "058", accountNumber: "0123456780" });
+  expect(farm!.paystackSubaccountCode).toBeUndefined();
+  expect(calls.some((c) => c.url.includes("/subaccount"))).toBe(false);
 
-  // A saved card: charge_authorization with the same split_code, paid at once
+  // A saved card: charge_authorization with no split, paid at once and held
   const cardId = await t.run(async (ctx) =>
     await ctx.db.insert("savedCards", { userId: s.account.id, authorizationCode: "AUTH_SAVED", email: "ada@example.com", brand: "visa", last4: "4081", expMonth: "12", expYear: "2030" }),
   );
@@ -404,24 +512,29 @@ test("approving a farm sets it up with Paystack; a saved-card payment carries th
   });
   await as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId: placed.orders[0].orderId });
   await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "saved_card", savedCardId: cardId });
-  expect(calls.find((c) => c.url.endsWith("/transaction/charge_authorization"))!.body).toMatchObject({
-    amount: 450000, authorization_code: "AUTH_SAVED", split_code: "SPL_9",
-  });
-  expect(await t.run(async (ctx) => (await ctx.db.get(placed.orders[0].orderId))!)).toMatchObject({ escrow: "released", farmShareKobo: 427500 });
+  const charge = calls.find((c) => c.url.endsWith("/transaction/charge_authorization"))!.body;
+  expect(charge).toMatchObject({ amount: 450000, authorization_code: "AUTH_SAVED" });
+  expect(charge.split_code).toBeUndefined();
+  expect(await t.run(async (ctx) => (await ctx.db.get(placed.orders[0].orderId))!)).toMatchObject({ escrow: "held", farmShareKobo: 427500 });
 });
 
-test("the report window: still open just before a day after delivery, closed just after; pickup can't be marked arrived", async () => {
+test("orders paid under the old split keep the day's report window: open just before, closed just after; pickup can't be marked arrived", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);
   const guest = as(t, s.guest);
   const report = (orderId: any) => guest.mutation(api.disputes.open, { orderId, itemIndexes: [0], note: "Soft", photoIds: [], reason: "damaged" });
+  // Paid before held payments: Paystack already sent the farm its share
+  const legacy = (orderId: any) =>
+    t.run(async (ctx) => ctx.db.patch(orderId, { escrow: "released", heldAt: undefined, confirmedAt: undefined, confirmedVia: undefined } as any));
   const late = await paidOrder(t, s, s.guest, "pickup", 1, "g@example.com");
+  await legacy(late);
   await deliver(t, s, late);
   await expect(guest.mutation(api.orders.consumer.markArrived, { orderId: late })).rejects.toThrow(/NOT_OUT_FOR_DELIVERY/);
   vi.advanceTimersByTime(24 * HOUR + 60_000);
   await expect(report(late)).rejects.toThrow(/REPORT_WINDOW_CLOSED/);
 
   const inTime = await paidOrder(t, s, s.guest, "pickup", 1, "g@example.com");
+  await legacy(inTime);
   await deliver(t, s, inTime);
   vi.advanceTimersByTime(24 * HOUR - 60_000);
   const view = (await guest.query(api.orders.consumer.get, { orderId: inTime }))!;
@@ -439,10 +552,9 @@ test("a payment method Paystack hasn't switched on: the payment opens with every
     const body = init?.body ? JSON.parse(init.body) : undefined;
     const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
     const no = (message: string) => new Response(JSON.stringify({ status: false, message }), { status: 400 });
-    if (url.endsWith("/split")) return ok({ split_code: "SPL_1" });
     if (url.endsWith("/transaction/initialize")) {
       inits.push(body);
-      if (refuseAll) return no("Invalid split code");
+      if (refuseAll) return no("Invalid amount");
       if (body.channels) return no("No active channel(s) provided");
       return ok({ authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: body.reference });
     }
@@ -460,8 +572,8 @@ test("a payment method Paystack hasn't switched on: the payment opens with every
   const opened = await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "bank_transfer" });
   expect(opened.accessCode).toBe("x");
   expect(inits.map((b) => b.channels)).toEqual([["bank_transfer"], undefined]);
-  // The same reference and split both times
-  expect(inits[1]).toMatchObject({ reference: inits[0].reference, split_code: "SPL_1", amount: 450000 });
+  // The same reference and amount both times
+  expect(inits[1]).toMatchObject({ reference: inits[0].reference, amount: 450000 });
   const first = await t.run(async (ctx) => (await ctx.db.query("paymentAttempts").collect())[0]!);
   expect(first.status).toBe("opened");
 
@@ -469,73 +581,110 @@ test("a payment method Paystack hasn't switched on: the payment opens with every
   await expect(shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "ussd" })).rejects.toThrow(/PAYMENT_START_FAILED/);
   const failed = await as(t, s.admin).query(api.admin.money.failedPayments, {});
   expect(failed).toHaveLength(1);
-  expect(failed[0]).toMatchObject({ method: "ussd", amountKobo: 450000, reason: "Invalid split code" });
+  expect(failed[0]).toMatchObject({ method: "ussd", amountKobo: 450000, reason: "Invalid amount" });
   // Shoppers can't see it
   await expect(shopper.query(api.admin.money.failedPayments, {})).rejects.toThrow();
 });
 
-test("a farm share under Paystack's ₦100 split minimum: no split, the share is held and paid with the farm's next order", async () => {
-  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
-  const calls: { url: string; body: any }[] = [];
-  let txAmount = 0;
-  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
-    const body = init?.body ? JSON.parse(init.body) : undefined;
-    calls.push({ url, body });
-    const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
-    if (url.endsWith("/split")) {
-      const total = body.subaccounts.reduce((sum: number, x: { share: number }) => sum + x.share, 0);
-      if (total < 10000) return new Response(JSON.stringify({ status: false, message: "Invalid sharing configuration, the total must be equal to or greater than 100" }), { status: 400 });
-      return ok({ split_code: "SPL_2" });
-    }
-    if (url.endsWith("/transaction/initialize")) {
-      txAmount = body.amount;
-      return ok({ authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: body.reference });
-    }
-    if (url.includes("/transaction/verify/")) {
-      const reference = decodeURIComponent(url.split("/transaction/verify/")[1]!);
-      return ok({ reference, status: "success", amount: txAmount, currency: "NGN", channel: "card", paid_at: new Date().toISOString(), customer: { email: "x@y.z" } });
-    }
-    return new Response(JSON.stringify({ status: false, message: "unexpected" }), { status: 400 });
-  });
+test("a small farm share is held like any other (no ₦100 split minimum); one smaller than the transfer fee can't be sent alone", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);
-  const peppers = await t.run(async (ctx) =>
-    ctx.db.insert("listings", { farmId: s.farmA, status: "live", name: "Peppers", photoIds: [], units: [{ unitId: s.unitId, priceKobo: 10000, stock: 50, minOrder: 1 }], delivery: true, pickup: true, liveAt: Date.now() }),
-  );
+  const listing = (priceKobo: number) =>
+    t.run(async (ctx) =>
+      ctx.db.insert("listings", { farmId: s.farmA, status: "live", name: "Peppers", photoIds: [], units: [{ unitId: s.unitId, priceKobo, stock: 50, minOrder: 1 }], delivery: true, pickup: true, liveAt: Date.now() }),
+    );
   const shopper = as(t, s.account);
   const buy = async (listingId: any, priceKobo: number) => {
     const placed = await shopper.mutation(api.checkout.place, {
       items: [{ listingId, unitId: s.unitId, quantity: 1, priceKobo }],
       fulfilment: "pickup", expectedTotalKobo: priceKobo, contact: { name: "Ada Obi", phone: "08031112222" },
     });
-    await as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId: placed.orders[0].orderId });
-    await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "card" });
-    expect(await shopper.action(api.payments.checkout.verify, { checkoutId: placed.checkoutId })).toEqual({ status: "paid", paid: true });
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
-    return placed.orders[0].orderId;
+    const orderId = placed.orders[0].orderId;
+    await as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId });
+    await shopper.mutation(api.payments.checkout.markPaidTest, { checkoutId: placed.checkoutId });
+    await deliver(t, s, orderId);
+    return orderId;
   };
+  const finance = as(t, s.finance);
 
-  // ₦100 of peppers: the farm's ₦95 is under ₦100, so no split; the whole ₦100 goes to Farmkeke
-  const small = await buy(peppers, 10000);
-  expect(calls.filter((c) => c.url.endsWith("/split"))).toHaveLength(0);
-  expect(calls.find((c) => c.url.endsWith("/transaction/initialize"))!.body.split_code).toBeUndefined();
-  const after = await t.run(async (ctx) => ({
-    order: (await ctx.db.get(small))!,
-    farm: (await ctx.db.get(s.farmA))!,
-    ledger: (await ctx.db.query("ledgerEntries").withIndex("by_orderId", (q) => q.eq("orderId", small)).collect()).map((e) => [e.kind, e.amountKobo]),
-    told: (await ctx.db.query("notifications").collect()).find((n) => n.body?.includes("under ₦100")),
+  // ₦5 of peppers: the farm's ₦4.75 is held, but it's less than the ₦10 fee
+  const tiny = await buy(await listing(500), 500);
+  expect(await t.run(async (ctx) => (await ctx.db.get(tiny))!)).toMatchObject({ escrow: "held", farmShareKobo: 475, recoveredKobo: 0 });
+  expect((await finance.query(api.admin.payouts.queue, {})).ready[0]).toMatchObject({ grossKobo: 475, amountKobo: 0, canRelease: false });
+  await expect(finance.mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [tiny] })).rejects.toThrow(/NOTHING_TO_SEND/);
+
+  // With the farm's next order, one transfer covers both
+  const next = await buy(await listing(10000), 10000);
+  const ready = (await finance.query(api.admin.payouts.queue, {})).ready[0]!;
+  expect(ready).toMatchObject({ grossKobo: 475 + 9500, feeKobo: 1000, amountKobo: 475 + 9500 - 1000, canRelease: true });
+  expect(ready.orders.map((o: any) => o.orderId).sort()).toEqual([tiny, next].sort());
+  await finance.mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [tiny, next] });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  const payouts = await t.run(async (ctx) => ctx.db.query("payouts").collect());
+  expect(payouts).toHaveLength(1);
+  expect(payouts[0]).toMatchObject({ status: "sent", amountKobo: 8975 });
+});
+
+test("Paystack's transfer webhooks: failed or reversed marks the payout failed and the farm is told; the cron re-sends a stalled one, then gives up", async () => {
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  let hang = false;
+  vi.stubGlobal("fetch", async (url: string) => {
+    const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
+    if (url.endsWith("/transferrecipient")) return ok({ recipient_code: "RCP_A" });
+    if (url.endsWith("/transfer")) {
+      if (hang) throw new Error("network down");
+      return ok({ transfer_code: "TRF_9", status: "pending" });
+    }
+    return new Response(JSON.stringify({ id: "x" }), { status: 200 });
+  });
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  delete process.env.PAYSTACK_SECRET_KEY;
+  const orderId = await paidOrder(t, s, s.account, "pickup", 1);
+  await deliver(t, s, orderId);
+  // The shopper is asked to confirm only while an order waits for it: this one is confirmed already
+  await expect(as(t, s.finance).mutation(api.admin.payouts.remindShopper, { orderId })).rejects.toThrow(/CANNOT_CONFIRM/);
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  const { payoutId, reference } = await as(t, s.finance).mutation(api.admin.payouts.release, { farmId: s.farmA, orderIds: [orderId] });
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(await t.run(async (ctx) => (await ctx.db.get(payoutId))!)).toMatchObject({ status: "pending", transferCode: "TRF_9" });
+  await t.mutation(internal.payments.payouts.settleTransfer, { event: "transfer.reversed", reference, reason: "Account closed" });
+  const failed = await t.run(async (ctx) => ({
+    payout: (await ctx.db.get(payoutId))!,
+    entries: (await ctx.db.query("ledgerEntries").withIndex("by_orderId", (q) => q.eq("orderId", orderId)).collect()).filter((e) => e.payoutId === payoutId),
+    note: (await ctx.db.query("notifications").collect()).find((n) => n.kind === "payout_failed"),
   }));
-  expect(after.order).toMatchObject({ escrow: "released", farmShareKobo: 0, commissionKobo: 500, recoveredKobo: 9500 });
-  // Farmkeke now owes the farm its ₦95
-  expect(after.farm.owedKobo).toBe(-9500);
-  expect(after.ledger).toEqual([["farm_share", 0], ["commission", 500], ["debt_recovered", 9500]]);
-  expect(after.told).toBeDefined();
+  expect(failed.payout.status).toBe("failed");
+  expect(failed.entries.every((e) => e.status === "failed")).toBe(true);
+  expect(failed.note).toMatchObject({ side: "farm" });
+  // An unknown reference changes nothing
+  await t.mutation(internal.payments.payouts.settleTransfer, { event: "transfer.success", reference: "FKP-99999" });
 
-  // The next order (₦4,500 of tomatoes): its share carries the ₦95 credit
-  calls.length = 0;
-  await buy(s.tomatoes, 450000);
-  expect(calls.find((c) => c.url.endsWith("/split"))!.body.subaccounts).toEqual([{ subaccount: "ACCT_A", share: 427500 + 9500 }]);
-  expect((await t.run(async (ctx) => ctx.db.get(s.farmA)))!.owedKobo).toBe(0);
-  const payments = await as(t, s.admin).query(api.admin.money.payments, { paginationOpts: { numItems: 10, cursor: null } });
-  expect(payments.page.find((p) => p.amountKobo === 10000)!.parts[0]).toMatchObject({ shareKobo: 0, heldKobo: 9500 });
+  // Sent again, but the send stalls: the cron re-sends it, and after 5 tries marks it failed for staff
+  hang = true;
+  await as(t, s.finance).mutation(api.admin.payouts.retry, { payoutId, reason: "New account" });
+  for (let i = 0; i < 6; i++) {
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.advanceTimersByTime(HOUR);
+    await t.mutation(internal.payments.processor.run, {});
+  }
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(await t.run(async (ctx) => (await ctx.db.get(payoutId))!)).toMatchObject({ status: "failed" });
+});
+
+test("a shopper who hasn't confirmed can be reminded; a farmer with money still held can't delete their account", async () => {
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const orderId = await paidOrder(t, s, s.guest, "delivery", 1, "g@example.com");
+  await deliver(t, s, orderId);
+  await as(t, s.finance).mutation(api.admin.payouts.remindShopper, { orderId });
+  const asked = await t.run(async (ctx) => (await ctx.db.query("notifications").collect()).find((n) => n.kind === "confirm_receipt"));
+  expect(asked).toMatchObject({ side: "shop" });
+  await expect(as(t, s.support).mutation(api.admin.payouts.remindShopper, { orderId })).rejects.toThrow();
+
+  // Closed, but its money is still held for the farm: the account stays until it's paid out
+  vi.advanceTimersByTime(25 * HOUR);
+  await t.mutation(internal.orders.system.flagUnconfirmed, {});
+  expect(await t.run(async (ctx) => (await ctx.db.get(orderId))!.status)).toBe("completed");
+  expect(await t.mutation(internal.accountsInternal.deleteUserData, { userId: s.farmerA.id })).toBe("waiting_for_orders");
 });

@@ -1,8 +1,9 @@
 // The order timeline (M-63), the same steps the website shows (W-51, W-51b).
-// Every order is placed, accepted, billed and paid (Paystack splits the
-// payment at once), then delivered by a Farmkeke rider or collected at the
-// farm, and closes a day after it reaches the shopper unless a problem is
-// reported. Since 22 Nov 2026 the farm only accepts, so there are no
+// Every order is placed, accepted, billed and paid, then delivered by a
+// Farmkeke rider or collected at the farm. Held payments (12 Dec 2026):
+// Farmkeke holds the farm's share until the shopper confirms it arrived, then
+// pays the farm. Older orders close a day after they reach the shopper
+// unless a problem is reported. Since 22 Nov 2026 the farm only accepts, so there are no
 // "preparing" or "packed" steps. Orders that ended early show how they ended.
 import type { ReactNode } from "react";
 import type { TimelineStep } from "@/components/ui";
@@ -44,19 +45,23 @@ export function orderSteps(o: OrderDetail, riderCard: ReactNode): TimelineStep[]
     ];
   }
 
-  // A day after delivery or collection the order closes, unless a problem is reported
+  // Held payments: the shopper confirms it arrived, then Farmkeke pays the farm.
+  // Older orders close a day after delivery or collection, unless a problem is reported.
+  const held = o.escrow === "held";
   const close: TimelineStep = {
     key: "close",
-    title: o.status === "disputed" ? "We're looking into your report" : r >= 6 ? "Closed" : "Order closes",
+    title: o.status === "disputed" ? "We're looking into your report" : o.canConfirmReceipt || (held && r < 6) ? "Confirm it arrived" : r >= 6 ? "Closed" : "Order closes",
     detail:
       o.status === "disputed"
         ? "We'll let you know the outcome"
-        : r >= 6
-          ? at(o.endedAt)
-          : o.reportBy
-            ? `${dayTime(o.reportBy)}, unless you report a problem`
-            : "A day after it reaches you, unless you report a problem",
-    state: state(r >= 6, r === 5),
+        : o.canConfirmReceipt || (held && r < 6)
+          ? "Then Farmkeke pays the farm"
+          : r >= 6
+            ? at(o.endedAt)
+            : o.reportBy
+              ? `${dayTime(o.reportBy)}, unless you report a problem`
+              : "A day after it reaches you, unless you report a problem",
+    state: state(r >= 6 && !o.canConfirmReceipt, r === 5 || o.canConfirmReceipt),
   };
 
   const isPaid = o.paid;

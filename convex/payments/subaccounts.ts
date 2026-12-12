@@ -1,9 +1,10 @@
-// Paystack subaccounts (17 Nov 2026). Each approved farm is a Paystack
-// subaccount on its own bank account, so Paystack can split every payment:
-// the farm's share goes straight to the farm, Farmkeke keeps its commission
-// and the delivery fee (lib/split.ts). Made when a farm is approved, updated
-// when its bank account changes, and retried hourly for any farm still
-// without one. Without a Paystack key nothing is sent.
+// Paystack subaccounts (17 Nov to 12 Dec 2026). Under the old Paystack split,
+// each approved farm was a subaccount on its own bank account so Paystack
+// could send the farm its share at once. Held payments (12 Dec 2026) pay farms
+// by transfer instead (payments/payouts.ts), so nothing creates or syncs
+// subaccounts any more: approval, bank changes and the hourly cron no longer
+// call this. Kept so staff can still retry one by hand and a closed farm's
+// old subaccount is switched off. Without a Paystack key nothing is sent.
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation, internalQuery } from "../_generated/server";
@@ -48,8 +49,8 @@ export const saveResult = internalMutation({
         ctx,
         {
           kind: "subaccount_failed",
-          title: `${farm.name} can't be paid yet`,
-          body: `Paystack didn't accept the farm's bank account: ${args.error}. Shoppers can't pay this farm's orders until it's fixed.`,
+          title: `Paystack subaccount failed for ${farm.name}`,
+          body: `Paystack didn't accept the farm's bank account: ${args.error}. Payouts go by transfer to the bank account, so this doesn't stop payments, but check the bank details before the next payout.`,
           href: `/admin/farmers/${farm._id}`,
         },
         "farmers.manage",

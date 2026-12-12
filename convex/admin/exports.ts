@@ -48,7 +48,10 @@ export const orders = query({
   },
 });
 
-/** Each farm's share of each payment, as Paystack split it (the farm's money goes straight to its bank). */
+/**
+ * Each farm's share of each payment: held by Farmkeke until staff pay the farm
+ * (12 Dec 2026 on), or split by Paystack straight to the farm before then.
+ */
 export const farmShares = query({
   args: range,
   handler: async (ctx, args) => {

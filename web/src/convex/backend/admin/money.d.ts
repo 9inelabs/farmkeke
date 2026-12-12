@@ -12,12 +12,16 @@ export declare const overview: import("convex/server").RegisteredQuery<"public",
     refundsFailed: number;
     farmsOwing: number;
     owedKobo: number;
+    heldKobo: number;
+    heldOrders: number;
+    readyFarms: number;
+    payoutsFailed: number;
     farmsNotReady: number;
     farmsWithProblem: number;
     live: boolean;
     capped: boolean;
 }>>;
-/** A-60 Payments: each successful payment and how Paystack split it, newest first. */
+/** A-60 Payments: each successful payment and each farm's share (held, or split by Paystack before 12 Dec 2026), newest first. */
 export declare const payments: import("convex/server").RegisteredQuery<"public", {
     paginationOpts: {
         id?: number;

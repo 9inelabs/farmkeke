@@ -48,6 +48,7 @@ export const adminRoutes = {
   newMessage: adminPath("/messages/new"),
   money: adminPath("/money"),
   payments: adminPath("/money/payments"),
+  payouts: adminPath("/money/payouts"),
   moneyFarms: adminPath("/money/farms"),
   refunds: adminPath("/money/refunds"),
   reconciliation: adminPath("/money/reconciliation"),

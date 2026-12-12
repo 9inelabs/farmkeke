@@ -55,7 +55,7 @@ type AddressErrors = Partial<Record<"street" | "landmark" | "email", string>>;
 const BILL_STEPS = [
   { icon: Truck, title: "The farm accepts", body: "Farms have up to 24 hours. They start packing straight away." },
   { icon: Receipt, title: "We send your bill", body: "Products plus delivery, once a rider is arranged. By email, text and in the app." },
-  { icon: Mail, title: "You pay within 12 hours", body: "Then the rider brings your order. Something wrong? Report it within a day." },
+  { icon: Mail, title: "You pay within 12 hours", body: "Then the rider brings your order. Confirm it arrived, or report a problem." },
 ];
 
 function DeliveryDetails() {

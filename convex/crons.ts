@@ -12,9 +12,9 @@ crons.interval("remind farmers to respond", { minutes: 30 }, internal.orders.sys
 crons.interval("flag unconfirmed and overdue orders", { hours: 1 }, internal.orders.system.flagUnconfirmed, {});
 // Unpaid checkouts give their stock back after an hour
 crons.interval("abandon unpaid checkouts", { minutes: 15 }, internal.checkout.abandonStale, { olderThanMinutes: 60 });
-// Farms whose Paystack subaccount isn't set up yet (they can't be paid without one)
-crons.interval("sync farm subaccounts", { hours: 1 }, internal.payments.subaccounts.syncMissing, {});
-// Refunds whose send never ran
+// Held payments (12 Dec 2026): farms are paid by transfer to their bank
+// account, so Paystack subaccounts are no longer kept in sync.
+// Refunds and payouts whose send never ran
 crons.interval("resend stuck refunds", { minutes: 10 }, internal.payments.processor.run, {});
 
 // Old message-email and low-stock throttle rows

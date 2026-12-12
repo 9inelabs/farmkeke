@@ -1,6 +1,6 @@
 "use client";
 
-// A-70 Problem reports: shoppers report a problem within a day of delivery
+// A-70 Problem reports: shoppers report a problem after delivery, until the farm is paid
 // or collection; staff decide on any refund (paid by Farmkeke).
 import { usePaginatedQuery } from "convex/react";
 import { useState } from "react";
@@ -50,7 +50,7 @@ export function DisputesView() {
     <>
       <PageHeader
         title="Problem reports"
-        description="Shoppers report problems within a day of delivery. The farm has a set time to reply; you can decide without their reply once it's passed. Refunds come from Farmkeke."
+        description="Shoppers report problems after delivery, until the farm is paid. The farm's money stays held while one is open. The farm has a set time to reply; you can decide without their reply once it's passed. Refunds come from Farmkeke."
       />
       <FilterTabs
         label="Show"

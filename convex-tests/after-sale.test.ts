@@ -104,7 +104,7 @@ test("chat: only the shopper and the farm, unread counts, throttle", async () =>
   expect(alerts.filter((n) => n.side === "farm").length).toBe(1);
 });
 
-test("dispute: reported within a day of delivery, split resolves with a part refund excluding delivery, the farm owes its part", async () => {
+test("dispute: reported after delivery, split resolves with a part refund excluding delivery, taken off the farm's held share", async () => {
   const t = convexTest(schema, modules);
   const s = await seed(t);
   const orderId = await paidOrder(t, s, s.guest, "delivery", 2);
@@ -155,18 +155,23 @@ test("dispute: reported within a day of delivery, split resolves with a part ref
     audit: await ctx.db.query("auditLog").collect(),
     farm: (await ctx.db.get(s.farmA))!,
   }));
-  expect(r.order).toMatchObject({ status: "completed", escrow: "split" });
+  // Held payments: the farm's part comes off its held share (no debt), and the
+  // decision counts as confirming the order, so the rest is ready to pay
+  expect(r.order).toMatchObject({ status: "completed", escrow: "held", farmShareKobo: 855000 - 427500, confirmedVia: "staff" });
+  expect(r.order.confirmNote).toMatch(/DSP-1001/);
   expect(r.dispute).toMatchObject({ status: "resolved", outcome: "split", refundKobo: 450000 });
   expect(r.refunds).toHaveLength(1);
-  // Farmkeke refunds the shopper; the farm owes its share of the refunded basket
-  expect(r.refunds[0]).toMatchObject({ kind: "part", amountKobo: 450000, status: "processed", disputeId, farmDebtKobo: 427500 });
-  expect(r.farm.owedKobo).toBe(427500);
+  // Farmkeke refunds the shopper from the money it holds
+  expect(r.refunds[0]).toMatchObject({ kind: "part", amountKobo: 450000, status: "processed", disputeId });
+  expect(r.refunds[0]!.farmDebtKobo).toBeUndefined();
+  expect(r.farm.owedKobo ?? 0).toBe(0);
   const sum = (kind: string) => r.ledger.filter((e) => e.kind === kind).reduce((a, e) => a + e.amountKobo, 0);
   expect(sum("refund")).toBe(450000);
-  expect(sum("farm_share")).toBe(855000);
+  expect(sum("hold")).toBe(855000);
+  expect(sum("farm_share")).toBe(0);
   expect(sum("commission")).toBe(45000);
   expect(sum("delivery_fee")).toBe(100000);
-  expect(sum("farm_debt")).toBe(427500);
+  expect(sum("farm_debt")).toBe(0);
   expect(r.payouts).toHaveLength(0);
   expect(r.audit.find((a) => a.action === "dispute.resolve")).toMatchObject({ reason: "Photos show damage" });
   expect((await guest.query(api.disputes.mine, {}))[0]).toMatchObject({ status: "resolved", outcome: "split" });
@@ -364,7 +369,10 @@ test("the shopper says a delivery arrived while the rider is bringing it, or rep
   const arrived = await read(orderId);
   expect(arrived.status).toBe("delivered");
   const after = (await guest.query(api.orders.consumer.get, { orderId }))!;
-  expect(after).toMatchObject({ canMarkArrived: false, canReport: true, reportBy: arrived.deliveredAt! + 24 * 3_600_000 });
+  // Held payments: no fixed time to report; the shopper can confirm it instead
+  expect(after).toMatchObject({ canMarkArrived: false, canReport: true, reportBy: null, canConfirmReceipt: true });
+  // Saying it arrived doesn't confirm it: the farm isn't ready to be paid yet
+  expect(arrived.confirmedAt).toBeUndefined();
   const events = await t.run(async (ctx) => await ctx.db.query("orderEvents").withIndex("by_orderId", (q) => q.eq("orderId", orderId)).collect());
   const delivered = events.find((e) => e.kind === "delivered")!;
   expect(delivered.actorKind).toBe("guest");
@@ -372,20 +380,31 @@ test("the shopper says a delivery arrived while the rider is bringing it, or rep
   // Staff marking it delivered after that changes nothing (the shopper's word stands)
   expect(await as(t, s.admin).mutation(api.admin.dispatch.recordStep, { orderId, step: "delivered" })).toEqual({ status: "delivered" });
   expect((await read(orderId)).deliveredAt).toBe(arrived.deliveredAt);
-  // A day later it closes, and can't be reported any more
+  // A day later it closes, but its money stays held, so it can still be reported
   await closeOrder(t, orderId);
-  expect((await read(orderId)).status).toBe("completed");
+  const closed = await read(orderId);
+  expect(closed).toMatchObject({ status: "completed", escrow: "held" });
+  expect(closed.payoutId).toBeUndefined();
+  expect((await guest.query(api.orders.consumer.get, { orderId }))!.canReport).toBe(true);
+  // Once the farm is paid, it can't
+  await t.run(async (ctx) => {
+    const payoutId = await ctx.db.insert("payouts", {
+      farmId: closed.farmId, amountKobo: 1, status: "sent", reference: "FKP-TEST", provider: "simulated",
+      bankName: "Test Bank", accountLast4: "0000", attempts: 1,
+    } as any);
+    await ctx.db.patch(orderId, { payoutId, escrow: "released" } as any);
+  });
   expect((await guest.query(api.orders.consumer.get, { orderId }))!.canReport).toBe(false);
   await expect(guest.mutation(api.disputes.open, { orderId, itemIndexes: [], note: "Late", photoIds: [], reason: "not_received" })).rejects.toThrow(/ORDER_CLOSED/);
 
-  // A problem reported while it's out for delivery: delivered, then disputed (already split, so nothing held)
+  // A problem reported while it's out for delivery: delivered, then disputed (the farm's money still held)
   const second = await paidOrder(t, s, s.guest, "delivery");
   await handOver(t, s, second);
   await guest.mutation(api.disputes.open, { orderId: second, itemIndexes: [], note: "The rider never came", photoIds: [], reason: "not_received" });
   const disputed = await read(second);
   expect(disputed.status).toBe("disputed");
   expect(disputed.deliveredAt).toBeDefined();
-  expect(disputed.escrow).toBe("released");
+  expect(disputed.escrow).toBe("held");
 });
 
 test("orders nobody confirms close 2 days after payment (delivery) or after the collect-by time (pickup)", async () => {

@@ -1,9 +1,10 @@
-// A-60 Money (since the Paystack split, 17 Nov 2026). Farmkeke doesn't hold
-// shoppers' money: Paystack splits each payment at once, the farm's share to
-// its subaccount and the rest (commission, delivery fee, any debt taken back)
-// to Farmkeke. Staff see what came in and where it went, refunds (paid by
-// Farmkeke), what farms owe for refunds, and which farms Paystack can't pay
-// yet.
+// A-60 Money. Held payments (12 Dec 2026): each payment lands in Farmkeke's
+// Paystack balance. The farm's share is held until the shopper (or staff, by
+// phone) confirms the order arrived, then staff pay the farm from Payouts
+// (admin/payouts.ts) with a Paystack transfer to its bank account. Payments
+// made before then were split by Paystack at once (farm share to its
+// subaccount). Staff see what came in, what's held, refunds (paid by
+// Farmkeke) and what farms owe for refunds.
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
@@ -12,6 +13,7 @@ import { mutation, query } from "../_generated/server";
 import { writeAudit } from "../lib/audit";
 import { requireStaff } from "../lib/auth";
 import { naira, notify } from "../lib/notify";
+import { payoutState } from "../lib/payouts";
 import { paymentsLive } from "../lib/paystack";
 import { DAY } from "../lib/settings";
 
@@ -55,6 +57,17 @@ export const overview = query({
     }
     const refundsFailed = await ctx.db.query("refunds").withIndex("by_status", (q) => q.eq("status", "failed")).take(200);
 
+    // Held for farms right now (any age), and payouts Paystack didn't send
+    const held = await ctx.db
+      .query("orders")
+      .withIndex("by_escrow", (q) => q.eq("escrow", "held"))
+      .take(2000);
+    const stillHeld = held.filter((o) => o.payoutId === undefined && (o.farmShareKobo ?? 0) > 0);
+    const payoutsFailed = await ctx.db
+      .query("payouts")
+      .withIndex("by_status", (q) => q.eq("status", "failed"))
+      .take(200);
+
     const farms = await ctx.db
       .query("farms")
       .withIndex("by_status", (q) => q.eq("status", "active"))
@@ -78,6 +91,11 @@ export const overview = query({
       refundsFailed: refundsFailed.length,
       farmsOwing: owing.length,
       owedKobo: owing.reduce((s, f) => s + (f.owedKobo ?? 0), 0),
+      heldKobo: stillHeld.reduce((s, o) => s + (o.farmShareKobo ?? 0), 0),
+      heldOrders: stillHeld.length,
+      // Farms with confirmed orders waiting for staff to pay them
+      readyFarms: new Set(stillHeld.filter((o) => payoutState(o) === "ready").map((o) => o.farmId)).size,
+      payoutsFailed: payoutsFailed.length,
       farmsNotReady: notReady.length,
       farmsWithProblem: notReady.filter((f) => f.subaccountError !== undefined).length,
       live: paymentsLive(),
@@ -86,7 +104,7 @@ export const overview = query({
   },
 });
 
-/** A-60 Payments: each successful payment and how Paystack split it, newest first. */
+/** A-60 Payments: each successful payment and each farm's share (held, or split by Paystack before 12 Dec 2026), newest first. */
 export const payments = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
@@ -250,8 +268,8 @@ export const forgiveDebt = mutation({
       title: `Farmkeke cleared ${naira(args.amountKobo)} you owed`,
       body:
         left > 0
-          ? `That amount won't come off your next orders. ${naira(left)} still comes off your share of your next orders.`
-          : "Nothing more will come off your share of your next orders.",
+          ? `That amount won't come off your payouts. ${naira(left)} still comes off your next payout.`
+          : "Nothing more will come off your payouts.",
       href: "/earnings",
     });
     return { owedKobo: left };

@@ -152,8 +152,10 @@ export const flagUnconfirmed = internalMutation({
         .withIndex("by_status_and_deliveredAt", (q) => q.eq("status", status).lte("deliveredAt", cutoff))
         .take(200);
       for (const order of late) {
-        // No problem reported within the day: the order closes (the farm was
-        // paid when the shopper paid) and the shopper is asked for a review
+        // No problem reported within the day: the order closes and the
+        // shopper is asked for a review. Held money stays held: closing
+        // never releases it (owner, 12 Dec 2026). Staff release it from
+        // Admin, Money, Payouts once someone confirms the delivery.
         await transition(ctx, order, "completed", SYSTEM, { endedAt: now }, "Closed a day after delivery, with no problem reported");
         await ctx.scheduler.runAfter(0, internal.reviews.remind, { orderId: order._id });
         flagged++;
@@ -161,7 +163,7 @@ export const flagUnconfirmed = internalMutation({
     }
     // Nobody confirmed (owner, 22 Nov 2026): a paid delivery 2 days after
     // payment, or a farm pickup 2 days after its collect-by time, closes on
-    // its own. The farm was paid when the shopper paid.
+    // its own. Any money held for the farm stays held until staff confirm.
     // Audit X-01 (9 Dec 2026): only a delivery that was sent out closes this
     // way. One still waiting at the farm 2 days after payment was never
     // dispatched, so staff are alerted (once) instead of it being marked
@@ -242,7 +244,9 @@ async function closeUnconfirmed(ctx: MutationCtx, order: Doc<"orders">, reached:
     done,
     "order_completed",
     `Order ${order.number} is closed`,
-    "Nobody confirmed it within 2 days, so we've closed it. If anything was wrong, contact Farmkeke support.",
+    order.heldAt !== undefined
+      ? "Nobody confirmed it within 2 days, so we've closed it. If you haven't received it, or anything was wrong, report a problem on the order or contact Farmkeke support."
+      : "Nobody confirmed it within 2 days, so we've closed it. If anything was wrong, contact Farmkeke support.",
   );
 }
 

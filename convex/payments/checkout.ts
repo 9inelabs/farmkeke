@@ -1,6 +1,7 @@
 // Paying for a checkout with Paystack (M-43 to M-46, W-24). One checkout =
-// one Paystack transaction, split by Paystack between the farms and Farmkeke
-// (lib/split.ts, 17 Nov 2026). Success arrives by webhook, by the return page,
+// one Paystack transaction, paid in full to Farmkeke, which holds each farm's
+// share until staff pay it out (lib/payouts.ts, 12 Dec 2026; there is no
+// Paystack split any more). Success arrives by webhook, by the return page,
 // or by `verify`; `settleCharge` handles all three and is idempotent.
 // Delivery bills can also be paid by anyone holding the bill's pay link
 // (`payToken`), e.g. a guest paying from another phone.
@@ -21,7 +22,7 @@ import {
   type PaystackTransaction,
 } from "../lib/paystack";
 import { hitLimit } from "../lib/rateLimit";
-import { ordersPaidBy, paystackSplit, planSplit } from "../lib/split";
+import { ordersPaidBy, planSplit } from "../lib/split";
 import { paymentMethod } from "../schema";
 
 const START_LIMIT = { max: 10, windowMs: 10 * 60_000 };
@@ -159,13 +160,8 @@ export const beginAttempt = internalMutation({
       await ctx.db.patch("checkouts", checkout._id, { itemsTotalKobo, deliveryFeeKobo, totalKobo: itemsTotalKobo + deliveryFeeKobo });
       checkout.totalKobo = itemsTotalKobo + deliveryFeeKobo;
     }
-    // Each farm's share goes to its Paystack subaccount; a farm without one can't be paid yet
+    // Each farm's share, held by Farmkeke once paid (lib/payouts.ts)
     const split = await planSplit(ctx, checkout._id);
-    const notReady = split.filter((p) => p.subaccount === undefined && p.shareKobo > 0);
-    if (paymentsLive() && notReady.length > 0) {
-      for (const p of notReady) await ctx.scheduler.runAfter(0, internal.payments.subaccounts.sync, { farmId: p.farmId });
-      throw new ConvexError({ code: "FARM_NOT_READY", message: "A farm in this order isn't ready to receive payments yet. Try again in a few minutes." });
-    }
     await ctx.db.insert("paymentAttempts", {
       checkoutId: checkout._id,
       userId: user._id,
@@ -191,20 +187,7 @@ export const beginAttempt = internalMutation({
       email,
       authorizationCode,
       checkoutReference: checkout.reference,
-      split: paystackSplit(split, `Farmkeke ${reference}`),
     };
-  },
-});
-
-/** Records the Paystack split made for an attempt. */
-export const attemptSplit = internalMutation({
-  args: { reference: v.string(), splitCode: v.string() },
-  handler: async (ctx, args) => {
-    const attempt = await ctx.db
-      .query("paymentAttempts")
-      .withIndex("by_reference", (q) => q.eq("reference", args.reference))
-      .unique();
-    if (attempt !== null) await ctx.db.patch("paymentAttempts", attempt._id, { splitCode: args.splitCode });
   },
 });
 
@@ -242,22 +225,8 @@ export const start = action({
       email: string;
       authorizationCode?: string;
       checkoutReference: string;
-      split: Record<string, unknown> | null;
     } = await ctx.runMutation(internal.payments.checkout.beginAttempt, attemptArgs);
     const metadata = { checkoutId: args.checkoutId, checkoutReference: begun.checkoutReference };
-
-    // The split: each farm's share to its subaccount, the rest to Farmkeke
-    let splitCode: string | undefined;
-    if (begun.split !== null) {
-      const made = await paystack<{ split_code: string }>("/split", { body: begun.split });
-      if (!made.ok) {
-        console.error(`Paystack refused the split for payment ${begun.reference}: ${made.message}`);
-        await ctx.runMutation(internal.payments.checkout.settleCharge, { reference: begun.reference, status: "failed", reason: `split: ${made.message}` });
-        throw new ConvexError({ code: "PAYMENT_START_FAILED", message: "We couldn't open the payment. Try again." });
-      }
-      splitCode = made.data.split_code;
-      await ctx.runMutation(internal.payments.checkout.attemptSplit, { reference: begun.reference, splitCode });
-    }
 
     if (args.method === "saved_card") {
       const charged = await paystack<PaystackTransaction>("/transaction/charge_authorization", {
@@ -267,7 +236,6 @@ export const start = action({
           currency: "NGN",
           authorization_code: begun.authorizationCode,
           reference: begun.reference,
-          ...(splitCode ? { split_code: splitCode } : {}),
           metadata,
         },
       });
@@ -296,7 +264,6 @@ export const start = action({
           reference: begun.reference,
           callback_url: callbackUrl,
           ...(only ? { channels: only } : {}),
-          ...(splitCode ? { split_code: splitCode } : {}),
           metadata: { ...metadata, cancel_action: callbackUrl },
         },
       });

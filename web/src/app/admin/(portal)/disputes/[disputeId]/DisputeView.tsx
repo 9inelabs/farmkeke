@@ -3,9 +3,10 @@
 // A-71 / A-72: one problem report. Staff read the shopper's report and the
 // farm's reply, message each side separately (each sees only their own
 // conversation with Farmkeke), keep internal notes, and decide the outcome:
-// no refund, a full refund, or a part refund. The farm was paid its share when
-// the shopper paid (Paystack split), so Farmkeke sends any refund and staff
-// choose whether the farm owes its part back from its next orders.
+// no refund, a full refund, or a part refund. Farmkeke sends any refund and
+// staff choose whether the farm bears its part: out of its share Farmkeke
+// still holds (held payments, 12 Dec 2026), or off its next payout if it was
+// already paid (orders paid under the old Paystack split).
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -333,9 +334,9 @@ export function DisputeView({ disputeId }: { disputeId: string }) {
           <label className="flex cursor-pointer items-start gap-3 py-2 text-[15px]">
             <input type="checkbox" className="mt-1 size-5 accent-forest" checked={chargeFarm} onChange={(e) => setChargeFarm(e.target.checked)} />
             <span>
-              The farm pays its part back
+              The farm bears its part
               <span className="sm block">
-                The farm already has its share. Ticked, its part of the refund comes off its next orders. Untick when it wasn&apos;t the farm&apos;s fault (for example, the rider&apos;s); Farmkeke then carries the cost.
+                Ticked, the farm&apos;s part of the refund comes out of its share Farmkeke still holds (or off its next payout if it was already paid). Untick when it wasn&apos;t the farm&apos;s fault (for example, the rider&apos;s); Farmkeke then carries the cost and the farm is still paid.
               </span>
             </span>
           </label>

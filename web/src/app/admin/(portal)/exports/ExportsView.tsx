@@ -16,7 +16,7 @@ import { todayInLagos } from "@/lib/format";
 type Kind = "orders" | "farmShares" | "customers";
 const KINDS: { key: Kind; label: string; permission: string; description: string }[] = [
   { key: "orders", label: "Orders", permission: "orders.view", description: "Number, dates, status, money, farm, shopper and amounts in naira." },
-  { key: "farmShares", label: "Payments to farms", permission: "money.view", description: "Each farm's share of each payment as Paystack split it: date, order, farm, share, commission and any refund taken back." },
+  { key: "farmShares", label: "Payments to farms", permission: "money.view", description: "Each farm's share of each payment (held by Farmkeke, or split by Paystack before 12 Dec 2026): date, order, farm, share, commission and any refund taken back." },
   { key: "customers", label: "Customers", permission: "customers.view", description: "Accounts that joined: name, email, phone and whether blocked." },
 ];
 

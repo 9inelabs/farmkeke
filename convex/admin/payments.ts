@@ -38,7 +38,7 @@ async function refundRow(ctx: QueryCtx, r: Doc<"refunds">) {
     expectedAt: r.expectedAt ?? null,
     settledAt: r.settledAt ?? null,
     disputeId: r.disputeId ?? null,
-    // What the farm owes back for this refund (taken from its next orders)
+    // What the farm owes back for this refund (taken off its next payout)
     farmDebtKobo: r.farmDebtKobo ?? 0,
   };
 }

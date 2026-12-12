@@ -134,7 +134,7 @@ function ActiveCard({ o, now }: { o: Row; now: number }) {
       {o.itemCount > 1 ? <ItemPhotos o={o} /> : null}
       <View style={[styles.next, billReady && styles.nextAction]}>
         <Text variant="caption" color={billReady ? colors.ink : colors.inkSoft} style={styles.flex}>
-          {arrived ? `${timingText(o, now)}. Something wrong? Report it within a day.` : timingText(o, now)}
+          {arrived ? `${timingText(o, now)}. Confirm it arrived, or report a problem.` : timingText(o, now)}
         </Text>
         {billReady ? (
           <Button label="Pay bill" size="small" onPress={() => open(o._id)} />

@@ -362,7 +362,9 @@ export const recordStep = mutation({
           moved,
           "order_delivered",
           `Order ${order.number} was delivered`,
-          "Check everything. Something wrong? Report it from your order page within 24 hours.",
+          order.heldAt !== undefined
+            ? "Check everything. All good? Confirm you've received it on your order page. Something wrong? Report it there instead."
+            : "Check everything. Something wrong? Report it from your order page within 24 hours.",
         );
         break;
       }
@@ -378,7 +380,9 @@ export const recordStep = mutation({
           moved,
           "order_collected",
           `Order ${order.number} was collected`,
-          "Check everything. Something wrong? Report it from your order page within 24 hours.",
+          order.heldAt !== undefined
+            ? "Check everything. All good? Confirm you've received it on your order page. Something wrong? Report it there instead."
+            : "Check everything. Something wrong? Report it from your order page within 24 hours.",
         );
         break;
       }

@@ -231,7 +231,7 @@ function GuestAccount() {
               <Text style={styles.sellOn}>Sell on</Text>
               <Wordmark width={92} tone="light" />
             </View>
-            <Text style={styles.sellNote}>Reach households beyond your area. Our riders collect from your farm gate, and Paystack pays your share straight to your bank.</Text>
+            <Text style={styles.sellNote}>Reach households beyond your area. Our riders collect from your farm gate, and Farmkeke pays your share to your bank once buyers confirm.</Text>
             <Pressable accessibilityRole="button" onPress={() => router.push("/sell")} style={({ pressed }) => [styles.sellBtn, pressed && styles.pressed]}>
               <Text style={styles.sellBtnText}>Apply as a farmer</Text>
               <ArrowRight size={16} color={colors.forestDeep} />

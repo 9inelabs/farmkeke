@@ -44,8 +44,9 @@ export const PERMISSIONS = [
   { key: "messages.send", group: "Customer care", label: "Send messages", description: "Notifications to every shopper, every farmer or one person, in the app and by push." },
 
   // Money
-  { key: "money.view", group: "Money", label: "See money", description: "Payments and how they were split, refunds, farm debts and reconciliation." },
+  { key: "money.view", group: "Money", label: "See money", description: "Payments, money held for farms, payouts, refunds, farm debts and reconciliation." },
   { key: "money.manage", group: "Money", label: "Move money", description: "Retry refunds, forgive farm debts, retry Paystack set-up, fix mismatches." },
+  { key: "payouts.release", group: "Money", label: "Pay farms", description: "Confirm deliveries by phone and release held money to farms' bank accounts." },
   { key: "commission.manage", group: "Money", label: "Set the commission", description: "Farmkeke's share of each order." },
 
   // Platform
@@ -140,6 +141,7 @@ export const BUILT_IN_ROLES: { key: string; name: string; description: string; p
       "disputes.decide",
       "money.view",
       "money.manage",
+      "payouts.release",
       "commission.manage",
     ],
   },

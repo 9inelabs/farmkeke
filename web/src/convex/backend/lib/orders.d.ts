@@ -78,7 +78,12 @@ export declare function deliveredByShopper(ctx: MutationCtx, order: Doc<"orders"
     deliveredAt?: number | undefined;
     unconfirmedFlaggedAt?: number | undefined;
     confirmedAt?: number | undefined;
+    confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+    confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+    confirmNote?: string | undefined;
     releasedAt?: number | undefined;
+    heldAt?: number | undefined;
+    payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
     farmShareKobo?: number | undefined;
     endedAt?: number | undefined;
     declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;
@@ -162,7 +167,12 @@ export declare function readyAtFarm(ctx: MutationCtx, order: Doc<"orders">, acto
     deliveredAt?: number | undefined;
     unconfirmedFlaggedAt?: number | undefined;
     confirmedAt?: number | undefined;
+    confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+    confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+    confirmNote?: string | undefined;
     releasedAt?: number | undefined;
+    heldAt?: number | undefined;
+    payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
     farmShareKobo?: number | undefined;
     endedAt?: number | undefined;
     declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;
@@ -246,7 +256,12 @@ export declare function startPickupClock(ctx: MutationCtx, order: Doc<"orders">)
     deliveredAt?: number | undefined;
     unconfirmedFlaggedAt?: number | undefined;
     confirmedAt?: number | undefined;
+    confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+    confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+    confirmNote?: string | undefined;
     releasedAt?: number | undefined;
+    heldAt?: number | undefined;
+    payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
     farmShareKobo?: number | undefined;
     endedAt?: number | undefined;
     declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;
@@ -296,13 +311,13 @@ export declare function takeStock(ctx: MutationCtx, items: Doc<"orders">["items"
 export declare function restoreStock(ctx: MutationCtx, order: Doc<"orders">): Promise<void>;
 export declare const LOW_STOCK_AT = 3;
 /**
- * Marks a checkout paid. Paystack has already split the money (lib/split.ts):
- * each farm's share is on its way to the farm, Farmkeke has its commission
- * and the delivery fee, so a paid order is "released" at once and nothing is
- * held. `split` is each farm's part as the payment was made (worked out now
- * when not given). Billed orders were accepted before the bill, so their
- * farms just hear it's paid; older pickup checkouts paid at checkout still
- * wait for their farm (24h, scheduled expiry). Returns false if already handled.
+ * Marks a checkout paid. Since 12 Dec 2026 the whole payment goes to Farmkeke
+ * (lib/payouts.ts): each order holds its farm's share ("held", heldAt) until
+ * the order is confirmed and staff pay the farm. `split` is the parts the
+ * payment covered when it started (worked out now when not given). Billed
+ * orders were accepted before the bill, so their farms just hear it's paid;
+ * older pickup checkouts paid at checkout still wait for their farm (24h,
+ * scheduled expiry). Returns false if already handled.
  */
 export declare function markCheckoutPaid(ctx: MutationCtx, checkoutId: Id<"checkouts">, payment: {
     provider: "paystack" | "simulated";
@@ -311,11 +326,17 @@ export declare function markCheckoutPaid(ctx: MutationCtx, checkoutId: Id<"check
 }, split?: SplitPart[]): Promise<boolean>;
 /**
  * Queues a refund to the original payment method and sends it. Full refunds
- * include the delivery fee; part refunds never do (PRD). Paystack split
- * orders (farmShareKobo set): Farmkeke pays the refund from its own balance,
- * and the farm owes back its portion (the refunded products minus Farmkeke's
- * commission on them), taken from its share of its next orders, unless staff
- * chose not to charge the farm (`chargeFarm: false`, e.g. the rider's fault).
+ * include the delivery fee; part refunds never do (PRD). Farmkeke pays every
+ * refund from its own balance.
+ * - Held orders (lib/payouts.ts) not yet paid out: the farm's share of the
+ *   refunded products (minus Farmkeke's commission on them) comes off the
+ *   share it's still owed. Nothing is owed back.
+ * - Orders already paid to the farm (a payout, or the Paystack split of
+ *   17 Nov to 12 Dec 2026): the farm owes that part back, taken from its next
+ *   payout (farms.owedKobo).
+ * Either way, not when staff chose not to charge the farm (`chargeFarm:
+ * false`, e.g. the rider's fault): then a held order is marked confirmed by
+ * staff so the farm is still paid its share.
  */
 export declare function refundOrder(ctx: MutationCtx, order: Doc<"orders">, opts: {
     kind: "full" | "part";
@@ -327,8 +348,8 @@ export declare function refundOrder(ctx: MutationCtx, order: Doc<"orders">, opts
 }): Promise<Id<"refunds"> | null>;
 /**
  * Ends an order before it was fulfilled and, if it was paid, refunds it in
- * full from Farmkeke, with the farm charged its share unless `chargeFarm` is
- * false (the farm already has it: Paystack split the payment).
+ * full from Farmkeke. A held order's share goes with it; an order already
+ * paid to the farm (Paystack split) is owed back unless `chargeFarm` is false.
  */
 export declare function endWithFullRefund(ctx: MutationCtx, order: Doc<"orders">, to: "declined" | "expired" | "cancelled", actor: Actor, patch: Partial<Omit<Doc<"orders">, "_id" | "_creationTime" | "status">>, reason: string, putStockBack: boolean, chargeFarm?: boolean): Promise<{
     _id: import("convex/values").GenericId<"orders">;
@@ -370,7 +391,12 @@ export declare function endWithFullRefund(ctx: MutationCtx, order: Doc<"orders">
     deliveredAt?: number | undefined;
     unconfirmedFlaggedAt?: number | undefined;
     confirmedAt?: number | undefined;
+    confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+    confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+    confirmNote?: string | undefined;
     releasedAt?: number | undefined;
+    heldAt?: number | undefined;
+    payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
     farmShareKobo?: number | undefined;
     endedAt?: number | undefined;
     declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;

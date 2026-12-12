@@ -149,6 +149,8 @@ export declare function orderDeliveredEmail(p: OrderRef & {
     /** When the order closes, e.g. "Tue 18 Nov, 4:30pm" (a day after delivery). */
     reportBy?: string;
     isGuest?: boolean;
+    /** Held payment: Farmkeke pays the farm once the shopper confirms (no fixed report window). */
+    held?: boolean;
 }): Email;
 export declare function farmDidNotAcceptEmail(p: OrderRef & {
     refundKobo: number;
@@ -428,7 +430,7 @@ export declare function farmProblemDecisionEmail(p: FarmRef & {
     outcome: "full_refund" | "part_refund" | "no_refund";
     reason: string;
     refundKobo?: number;
-    /** What the farm owes back for the refund, taken from its next orders */
+    /** What the farm owes back for the refund (it had already been paid), taken off its next payout */
     farmDebtKobo?: number;
 }): Email;
 export declare function farmMessageEmail(p: FarmRef & {

@@ -374,9 +374,11 @@ export function OrderView({ orderId }: { orderId: string }) {
           <label className="flex cursor-pointer items-start gap-3 py-2 text-[15px]">
             <input type="checkbox" className="mt-1 size-5 accent-forest" checked={chargeFarm} onChange={(e) => setChargeFarm(e.target.checked)} />
             <span>
-              The farm pays its share back
+              The farm bears the cost
               <span className="sm block">
-                The farm already has {o.farmShareKobo !== null ? naira(o.farmShareKobo) : "its share"}. Ticked, that comes off its next orders. Untick when it wasn&apos;t the farm&apos;s fault; Farmkeke then carries the cost.
+                {o.escrow === "held"
+                  ? `Farmkeke still holds the farm's ${o.farmShareKobo !== null ? naira(o.farmShareKobo) : "share"}. Ticked, the farm isn't paid for this order. Untick when it wasn't the farm's fault; Farmkeke then carries the cost and still pays the farm.`
+                  : `The farm already has ${o.farmShareKobo !== null ? naira(o.farmShareKobo) : "its share"}. Ticked, that comes off its next payout. Untick when it wasn't the farm's fault; Farmkeke then carries the cost.`}
               </span>
             </span>
           </label>

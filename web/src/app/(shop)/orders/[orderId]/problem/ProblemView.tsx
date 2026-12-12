@@ -148,7 +148,7 @@ function Form({ order: o }: { order: OrderDetail }) {
           code === "ALREADY_REPORTED"
             ? "You've already reported a problem with this order."
             : code === "ORDER_CLOSED" || code === "REPORT_WINDOW_CLOSED"
-              ? "This order has closed. Problems can be reported within a day of delivery or collection. Contact support and we'll help."
+              ? "This order can't be reported any more: the farm has already been paid. Contact support and we'll help."
               : code === "NOTE_TOO_LONG"
                 ? "That's a bit long. Keep it under 2,000 characters."
                 : "We couldn't send your report. Check your connection and try again.",

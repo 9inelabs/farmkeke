@@ -105,7 +105,7 @@ export default function OrderPlaced() {
           { title: "We send your bill", detail: "By email, text and in the app. You'll have 12 hours to pay." },
           { title: many ? "Collect each order at its farm" : "Collect your order at the farm", detail: "We'll send the farm's address and your 4-digit code when it's ready. You have 3 days." },
         ]),
-    { title: "You check everything", detail: "Something wrong? Report it within a day. After that, your order closes." },
+    { title: "You check everything", detail: "All good? Confirm it, and the farm is paid. Something wrong? Report a problem." },
   ];
 
   return (

@@ -26,7 +26,7 @@ import { fonts } from "@/theme/typography";
 const BENEFITS: { icon: IconComponent; title: string; body: string }[] = [
   { icon: Shop, title: "Reach buyers beyond your area", body: "Orders come from the app and farmkeke.com" },
   { icon: Truck, title: "We collect from your farm", body: "Our riders pick up at your farm gate. You don't deliver." },
-  { icon: Wallet, title: "Paid for every order", body: "Buyers pay once you accept. Paystack sends your share straight to your bank." },
+  { icon: Wallet, title: "Paid for every order", body: "Buyers pay once you accept. Farmkeke pays your share to your bank once they confirm." },
 ];
 
 export default function SellOnFarmkeke() {

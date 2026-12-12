@@ -59,7 +59,7 @@ function stepFor(o: FarmOrder): Step | null {
         done: "Order accepted",
       };
     case "waiting_for_payment":
-      return { title: "Bill sent to the buyer", note: atFarm ? "They collect it once it's paid. Paystack sends your share when they pay." : "A Farmkeke rider collects it once it's paid." };
+      return { title: "Bill sent to the buyer", note: atFarm ? "They collect it once it's paid. Farmkeke holds your share and pays you once they confirm." : "A Farmkeke rider collects it once it's paid." };
     case "rider_collecting":
       return {
         title: "A Farmkeke rider collects it",
@@ -74,8 +74,8 @@ function stepFor(o: FarmOrder): Step | null {
       };
     default:
       // After the hand-over there's nothing for the farm to do; say where it's up to
-      if (o.status === "out_for_delivery" || o.status === "with_rider" || o.status === "at_pickup_point") return { title: "On its way", note: "You've been paid. The buyer can report a problem for a day after it arrives." };
-      if (o.status === "delivered" || o.status === "collected") return { title: "With the buyer", note: "They can report a problem for a day. Then the order closes." };
+      if (o.status === "out_for_delivery" || o.status === "with_rider" || o.status === "at_pickup_point") return { title: "On its way", note: "The buyer has paid and Farmkeke holds your share. You're paid once they confirm it arrived well." };
+      if (o.status === "delivered" || o.status === "collected") return { title: "With the buyer", note: o.payout ? "Once they confirm it arrived well, Farmkeke pays your share to your bank." : "They can report a problem for a day. Then the order closes." };
       if (o.status === "completed") return { title: "Order complete", note: o.endedAt ? `Closed ${dayTime(o.endedAt)}` : "Nothing more to do." };
       return null;
   }
@@ -94,8 +94,10 @@ function history(o: FarmOrder): TimelineStep[] {
   const raw: { key: string; title: string; at: number | null }[] = [
     { key: "in", title: "Order received", at: o.placedAt },
     { key: "accepted", title: "Accepted", at: o.acceptedAt },
-    // Paystack sends the farm's share the moment the shopper pays
-    { key: "paid", title: "Paid to your bank", at: o.paidAt },
+    // Held payments (12 Dec 2026): Farmkeke holds the share once the shopper
+    // pays, and pays the farm once the order is confirmed. Before then,
+    // Paystack sent the farm its share the moment the shopper paid.
+    { key: "paid", title: o.payout ? "Paid by the buyer, held by Farmkeke" : "Paid to your bank", at: o.paidAt },
     // Older orders (before 22 Nov 2026) went through preparing and packed
     ...(o.preparingAt !== null ? [{ key: "preparing", title: "Preparing", at: o.preparingAt }] : []),
     ...(o.packedAt !== null ? [{ key: "packed", title: "Packed", at: o.packedAt }] : []),
@@ -110,8 +112,13 @@ function history(o: FarmOrder): TimelineStep[] {
           { key: "out", title: "With the rider", at: o.outForDeliveryAt },
           { key: "delivered", title: "Delivered", at: o.deliveredAt },
         ]),
-    // A day after delivery or collection with no problem reported
-    { key: "closed", title: "Closed", at: o.status === "completed" ? o.endedAt : null },
+    ...(o.payout
+      ? [
+          { key: "confirmed", title: "Confirmed by the buyer", at: o.payout.confirmedAt },
+          { key: "payout", title: "Paid to your bank", at: o.payout.paidAt },
+        ]
+      : // A day after delivery or collection with no problem reported
+        [{ key: "closed", title: "Closed", at: o.status === "completed" ? o.endedAt : null }]),
   ];
   const current = raw.findIndex((s) => s.at === null);
   return raw.map((s, i) => ({
@@ -131,13 +138,28 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
   const ended = ENDED.includes(o.status);
   const b = farmBadge(o);
   const pct = o.money.productKobo > 0 ? Math.round((o.money.feeKobo / o.money.productKobo) * 1000) / 10 : 0;
-  // Paystack sends the farm's share the moment the shopper pays
+  // Held payments: where the farm's share is (orders paid before 12 Dec 2026
+  // were sent to the farm by Paystack the moment the shopper paid)
+  const PAYOUT: Record<string, { label: string; tone: "neutral" | "success" | "pending" | "error" }> = {
+    awaiting_delivery: { label: "Held by Farmkeke", tone: "pending" },
+    awaiting_confirmation: { label: "Waiting for the buyer to confirm", tone: "pending" },
+    ready: { label: "Ready to pay you", tone: "success" },
+    problem: { label: "On hold: problem reported", tone: "error" },
+    on_hold: { label: "On hold", tone: "error" },
+    sending: { label: "On its way to your bank", tone: "success" },
+    paid: { label: "Paid to your bank", tone: "success" },
+    payout_failed: { label: "Payout failed", tone: "error" },
+    nothing_due: { label: "Nothing due", tone: "neutral" },
+    in_payout: { label: "On its way to your bank", tone: "success" },
+  };
   const moneyState =
     o.escrow === "refunded" || ended
       ? { label: o.escrow === "none" ? "Not charged" : "Refunded to buyer", tone: "neutral" as const }
       : o.paymentPending
         ? { label: "Not paid yet", tone: "neutral" as const }
-        : { label: "Sent to your bank", tone: "success" as const };
+        : o.payout
+          ? (PAYOUT[o.payout.stage] ?? { label: "Held by Farmkeke", tone: "pending" as const })
+          : { label: "Sent to your bank", tone: "success" as const };
   const recovered = o.money.recoveredKobo;
 
   const run = async (s: Step) => {
@@ -259,8 +281,8 @@ export function FarmOrderView({ order: o, actions, now }: { order: FarmOrder; ac
             <MoneyLine label={`Farmkeke fee${pct ? ` · ${pct}%` : ""}`} value={`−${formatNaira(o.money.feeKobo)}`} />
             {recovered > 0 ? <MoneyLine label="Refund paid back" value={`−${formatNaira(recovered)}`} /> : null}
             {recovered < 0 ? <MoneyLine label="Credit from Farmkeke" value={`+${formatNaira(-recovered)}`} /> : null}
-            {o.paymentPending ? (
-              <Text variant="small">Paystack sends this to your bank as soon as the shopper pays.</Text>
+            {o.paymentPending || (o.payout && o.payout.stage !== "paid" && o.payout.stage !== "sending") ? (
+              <Text variant="small">Farmkeke holds this once the buyer pays, and sends it to your bank once they confirm the order arrived well.</Text>
             ) : null}
           </Card>
         )}

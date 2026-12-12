@@ -160,7 +160,7 @@ function Placed({ summary, checkoutId, verify }: { summary: PlacedSummary; check
         ]),
     {
       title: "You check everything",
-      detail: "Something wrong? Report it within a day. After that, your order closes.",
+      detail: "All good? Confirm it, and the farm is paid. Something wrong? Report a problem.",
     },
   ];
 

@@ -57,7 +57,7 @@ const TOPICS: Topic[] = [
       ],
       [
         "When is the farmer paid?",
-        "When you pay. Paystack sends the farm its share straight away, and Farmkeke keeps its fee and the delivery fee. Farmkeke doesn't hold your money.",
+        "After you confirm your order arrived in good condition. Until then, Farmkeke holds the farm's share of your payment. Farmkeke keeps its fee and the delivery fee.",
       ],
       [
         "What if the farm does not accept my order?",
@@ -65,7 +65,7 @@ const TOPICS: Topic[] = [
       ],
       [
         "What protects me if something goes wrong?",
-        "Report it within a day of delivery or collection. Our team looks into it, and if you're owed money, Farmkeke refunds you.",
+        "Report it from your order page before you confirm you've received it. Our team looks into it, and if you're owed money, Farmkeke refunds you.",
       ],
       [
         "A farmer asked me to pay them directly. What should I do?",
@@ -102,7 +102,7 @@ const TOPICS: Topic[] = [
     faqs: [
       [
         "Something is wrong with my order. What do I do?",
-        "Open your order and choose Report a problem within a day of delivery or collection. Add photos and tell us which items were affected.",
+        "Open your order and choose Report a problem, before you confirm you've received it. Add photos and tell us which items were affected.",
       ],
       [
         "How long does a problem report take?",
@@ -117,8 +117,8 @@ const TOPICS: Topic[] = [
         "Back to the card or bank account you paid with. Farmkeke sends it, and banks usually take 3 to 10 working days to show it.",
       ],
       [
-        "It's been more than a day. Can I still report a problem?",
-        "Your order closes a day after it's delivered or collected, and can't be reported after that. Contact support and we will try to help with the farm.",
+        "I already confirmed my order. Can I still report a problem?",
+        "Yes, until Farmkeke pays the farm. After that, contact support and we will try to help with the farm.",
       ],
     ],
   },
@@ -316,7 +316,7 @@ export function HelpCenter() {
             <div>
               <h2 className="m-0 text-[15px] font-semibold">Problem with an order?</h2>
               <p className="m-0 mt-0.5 text-sm leading-6 text-muted m:text-[13px] m:leading-5">
-                Report it from your order page within a day of delivery or collection.
+                Report it from your order page before you confirm you&apos;ve received it.
               </p>
               <Link href={routes.myOrders} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold m:mt-0.5 m:min-h-10 m:text-[13px]">
                 Go to my orders

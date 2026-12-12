@@ -3,7 +3,7 @@
   "nav": "Terms of use",
   "draft": false,
   "description": "The rules for buying fresh produce on Farmkeke, on the website and in the app.",
-  "short": "**In short:** Farmkeke connects you with verified farms. You pay through Paystack once the farm accepts your order, Farmkeke riders deliver it, and if something is wrong you can report it within 24 hours for a refund. These terms explain the rules for everyone who shops with us.",
+  "short": "**In short:** Farmkeke connects you with verified farms. You pay through Paystack once the farm accepts your order, Farmkeke riders deliver it, Farmkeke holds the farm's share until you confirm your order arrived in good condition, and if something is wrong you can report it for a refund. These terms explain the rules for everyone who shops with us.",
   "sections": [
     {
       "title": "About these terms",
@@ -81,7 +81,7 @@
             "Payments are processed by **Paystack**, a licensed payment company. You can pay by card, bank transfer or USSD. Farmkeke never sees or stores your full card number.",
             "**Every order is placed without paying.** Once the farm accepts, we send you one bill by email, text and in the app. For home delivery, the bill includes the delivery fee we set for your order.",
             "You have **12 hours** to pay your bill, and we remind you after 6 hours. If it is not paid in time, the order is cancelled and you are not charged.",
-            "Paystack splits your payment: each farm receives its share for its produce, and Farmkeke receives its commission and the delivery fee. Farmkeke does not hold your money.",
+            "Your payment goes to Farmkeke through Paystack. Farmkeke holds each farm's share until you confirm your order arrived in good condition (or our team confirms it with you), then pays the farm. Farmkeke keeps its commission and the delivery fee.",
             "Anyone who has your bill's pay link can pay it, so only share it with someone you want to pay for you.",
             "If you are signed in, you can choose to save a card for faster payment next time. You can remove a saved card at any time from your account."
           ]
@@ -107,7 +107,7 @@
       "title": "When your order arrives",
       "blocks": [
         {
-          "p": "Check everything when your order arrives or when you collect it. If something is wrong, report it from your order page within **24 hours** of delivery or collection. See the [Refund and dispute policy](/legal/refunds). After 24 hours the order closes."
+          "p": "Check everything when your order arrives or when you collect it. If everything is right, confirm it on your order page so the farm can be paid. If something is wrong, report it from your order page instead. You can report a problem until Farmkeke pays the farm. See the [Refund and dispute policy](/legal/refunds)."
         }
       ],
       "id": "s8"
@@ -199,5 +199,5 @@
       "id": "s15"
     }
   ],
-  "updated": "17 November 2026"
+  "updated": "12 December 2026"
 }

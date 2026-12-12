@@ -464,7 +464,7 @@ export function DispatchView() {
             : stepping?.step === "ready_at_farm"
               ? "The shopper is told it's ready, with their code, and has 3 days to collect."
               : stepping?.step === "delivered"
-              ? "The shopper is asked to check their order. They can report a problem for a day, then it closes."
+              ? "The shopper is asked to check their order and confirm it arrived, or report a problem. The farm is paid once it's confirmed."
               : stepping?.step === "dropped_at_pickup_point"
                 ? "The shopper gets their pickup code and the time they have to collect."
                 : "The shopper is told their order is on its way."

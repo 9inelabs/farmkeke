@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 const FAQS = [
   {
     q: "How am I protected when I buy?",
-    a: "You pay through Paystack only after the farm accepts your order. If it arrives damaged, incomplete or wrong, report it within 24 hours of delivery or collection and Farmkeke refunds you, even if the farm has already been paid.",
+    a: "You pay through Paystack only after the farm accepts your order, and Farmkeke holds the farm's share until you confirm it arrived in good condition. If it arrives damaged, incomplete or wrong, report it and Farmkeke refunds you.",
   },
   {
     q: "Do I need an account to buy?",
@@ -60,7 +60,7 @@ const FAQS = [
   },
   {
     q: "What if something is wrong with my order?",
-    a: "Report it from your order page within 24 hours of delivery or collection, with photos. The farm has 12 hours to reply, and Farmkeke usually decides within a day. Refunds go back to the card or account you paid with.",
+    a: "Report it from your order page, with photos, before you confirm you've received it. The farm has 12 hours to reply, and Farmkeke usually decides within a day. Refunds go back to the card or account you paid with.",
   },
   {
     q: "How do I become a Farmkeke farmer?",
@@ -277,7 +277,7 @@ export default function Landing() {
             <div className="soft-panel flex flex-col gap-5 p-7 m:rounded-[20px] m:p-5">
               <div>
                 <h3 className={cardTitle}>You&apos;re protected on every order</h3>
-                <p className={`${sub} mt-1.5`}>You pay through Paystack only after the farm accepts. If anything is wrong, report it within 24 hours and we refund you.</p>
+                <p className={`${sub} mt-1.5`}>You pay only after the farm accepts, and the farm is paid only once you confirm it arrived well. If anything is wrong, we refund you.</p>
               </div>
               <div aria-hidden className="rounded-2xl bg-surface p-[18px] shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
                 <div className="flex items-baseline justify-between">
@@ -295,7 +295,7 @@ export default function Landing() {
                   ))}
                   <li className="-mx-2.5 flex items-center gap-2.5 rounded-[10px] bg-tint px-2.5 py-2 font-semibold text-forest">
                     <span className="size-5 rounded-full shadow-[inset_0_0_0_2px_var(--color-forest)]" />
-                    Something wrong? Report it within 24 hours
+                    Confirm it arrived, or report a problem
                   </li>
                 </ol>
               </div>

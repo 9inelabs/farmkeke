@@ -1,5 +1,6 @@
 // M-67 Report a problem (disputes.open). Only for a delivered or collected
-// order, from the account or phone that placed it, within a day of delivery.
+// order, from the account or phone that placed it: until the farm is paid
+// (held payments), or within a day of delivery for older orders.
 // Each item can be partly affected ("1 of 2 baskets"), so the amount at stake
 // is the value of those units, never the delivery fee.
 import { router, useLocalSearchParams } from "expo-router";

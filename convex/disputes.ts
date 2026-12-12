@@ -1,6 +1,8 @@
-// Problem reports (M-67 to M-69, W-53, W-54, F-48). The shopper reports a
-// problem within a day of delivery or collection (then the order closes). The
-// farm has 12 hours to reply and Farmkeke decides within about a day
+// Problem reports (M-67 to M-69, W-53, W-54, F-48). Held payments (since
+// 12 Dec 2026): the shopper can report a problem until Farmkeke pays the farm
+// for the order, even after it closed. Orders paid under the Paystack split
+// (17 Nov to 12 Dec 2026): within a day of delivery or collection. The farm
+// has 12 hours to reply and Farmkeke decides within about a day
 // (admin/disputes); any refund comes from Farmkeke.
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -11,6 +13,7 @@ import { nextCounter } from "./lib/counters";
 import { disputeRow, disputeView, REASON_LABELS } from "./lib/disputes";
 import { notify, notifyConsumer, notifyFarm, notifyStaff } from "./lib/notify";
 import { deliveredByShopper, reachedShopper, transition } from "./lib/orders";
+import { canReportHeld } from "./lib/payouts";
 import { hitLimit } from "./lib/rateLimit";
 import { getRules, HOUR } from "./lib/settings";
 import { validateImageUpload } from "./lib/uploads";
@@ -88,13 +91,18 @@ export const open = mutation({
     // Only the identity (device) that placed it
     if (order === null || order.userId !== user._id) throw new ConvexError({ code: "NOT_FOUND" });
     if (order.disputeId !== undefined) throw new ConvexError({ code: "ALREADY_REPORTED" });
-    if (order.status === "completed") throw new ConvexError({ code: "ORDER_CLOSED" });
-    if (!reachedShopper(order)) {
+    if (order.heldAt !== undefined) {
+      // Held payments: until the farm is paid for it
+      if (order.payoutId !== undefined) throw new ConvexError({ code: "ORDER_CLOSED" });
+      if (!canReportHeld(order)) throw new ConvexError({ code: "NOT_DELIVERED_YET", status: order.status });
+    } else if (order.status === "completed") {
+      throw new ConvexError({ code: "ORDER_CLOSED" });
+    } else if (!reachedShopper(order)) {
       throw new ConvexError({ code: "NOT_DELIVERED_YET", status: order.status });
     }
-    // Problems are reported within a day of delivery or collection, after
-    // which the order closes (orders/system.flagUnconfirmed)
-    if (order.deliveredAt !== undefined) {
+    // Paystack split orders: problems are reported within a day of delivery
+    // or collection, after which the order closes (orders/system.flagUnconfirmed)
+    if (order.heldAt === undefined && order.deliveredAt !== undefined) {
       const window = (await getRules(ctx)).unconfirmedAfterHours * HOUR;
       if (Date.now() > order.deliveredAt + window) throw new ConvexError({ code: "REPORT_WINDOW_CLOSED" });
     }

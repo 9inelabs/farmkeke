@@ -37,14 +37,14 @@ export const metadata: Metadata = {
 const WHY: Array<[LucideIcon, string, string]> = [
   [Users, "More buyers", "Reach households across your city, not just the people who visit your market stall."],
   [Tag, "Your prices", "You decide what to charge for every item and pack size. Change prices any time."],
-  [ShieldCheck, "Paid when they pay", "Buyers pay once you accept. Paystack sends your share straight to your bank."],
+  [ShieldCheck, "Paid for every confirmed order", "Buyers pay once you accept. Farmkeke holds your share and pays it to your bank once the buyer confirms they got it."],
   [Truck, "Delivery handled", "Our riders collect from your farm and deliver to the customer. Pickup buyers collect from you with a code."],
 ];
 
 const FLOW: Array<[string, string]> = [
   ["Receive an order", "You get an alert in the app, by push notification and by email."],
   ["Accept within 24 hours", "Accepting is your only step. The buyer then gets the bill. If you don't accept in time, the order is cancelled."],
-  ["Get paid", "When the buyer pays, Paystack sends your share to your bank, minus Farmkeke's commission."],
+  ["Get paid", "Once the buyer confirms the order arrived well, Farmkeke pays your share to your bank, minus Farmkeke's commission."],
   ["We handle the rest", "A Farmkeke rider collects it from your farm and delivers it, or a pickup buyer collects it from you with a code."],
 ];
 
@@ -74,7 +74,7 @@ const QUESTIONS: Array<[string, string]> = [
   ],
   [
     "When do I get paid?",
-    "When the buyer pays, which is after you accept. Paystack sends your share straight to the bank account you registered, usually by the next working day.",
+    "Buyers pay after you accept, and Farmkeke holds your share. Once the buyer confirms the order arrived in good condition (or scans their code at your farm), our team pays your confirmed orders to your registered bank account in one transfer. Paystack's small transfer fee comes off it. Your app shows what you're expecting.",
   ],
   [
     "What if a buyer reports a problem?",
@@ -97,8 +97,8 @@ export default function SellPage() {
               </Eyebrow>
               <h1 className={`${S.h1} text-white`}>Sell your harvest straight to homes</h1>
               <p className={`${leadSize} text-on-forest`}>
-                Set your own prices, get orders from households near you, and get paid to your bank as soon as the buyer
-                pays.
+                Set your own prices, get orders from households near you, and get paid to your bank once the buyer
+                confirms their order.
               </p>
               <ul className="m-0 flex list-none flex-col gap-3 p-0 m:gap-2.5">
                 {[
@@ -153,7 +153,7 @@ export default function SellPage() {
               </div>
               <div className="mt-3.5 flex items-center gap-2.5 rounded-xl bg-held-bg px-3.5 py-3 text-[13px] font-medium text-forest">
                 <ShieldCheck aria-hidden size={16} strokeWidth={2} />
-                ₦11,500 paid. Your share goes to your bank
+                ₦11,500 paid. Your share is held until the buyer confirms
               </div>
               <div aria-hidden className="mt-4 grid grid-cols-2 gap-2.5">
                 <span className="btn sm ghost">

@@ -81,15 +81,30 @@ const ACTIONS: Record<string, string> = {
   "payments.mismatch_refund": "Mismatched payment refunded",
   "payments.mismatch_dismiss": "Mismatched payment dismissed",
   "payments.resolve_unmatched": "Unmatched payment cleared",
+  "payout.release": "Farm paid",
+  "payout.retry": "Farm payout sent again",
+  "order.confirm_by_phone": "Delivery confirmed by phone",
 };
 
 export const LEDGER_KIND: Record<string, string> = {
-  farm_share: "Sent to the farm by Paystack",
+  hold: "Held for the farm until confirmed",
+  farm_share: "Paid to the farm",
+  transfer_fee: "Paystack transfer fee (off the farm's payout)",
   commission: "Farmkeke commission",
   delivery_fee: "Delivery fee (Farmkeke)",
-  debt_recovered: "Taken back for an earlier refund",
+  debt_recovered: "Taken off a payout for an earlier refund",
   refund: "Refund to the shopper (from Farmkeke)",
   farm_debt: "The farm owes this back",
+};
+export const PAYOUT_STATUS: Record<string, [string, string]> = {
+  pending: ["b-pend", "Sending"],
+  sent: ["b-ok", "Sent"],
+  failed: ["b-err", "Failed"],
+};
+export const CONFIRMED_VIA: Record<string, string> = {
+  shopper: "Shopper confirmed",
+  pickup_code: "Code at the farm",
+  staff: "Staff confirmed",
 };
 export const REFUND_STATUS: Record<string, [string, string]> = {
   queued: ["b-pend", "Queued"],
@@ -132,7 +147,8 @@ export const ORDER_STATUS: Record<string, [string, string]> = {
 };
 export const ESCROW: Record<string, string> = {
   none: "Not paid",
-  released: "Paid and split",
+  held: "Paid, farm's share held by Farmkeke",
+  released: "Paid, farm paid",
   refunded: "Refunded",
   split: "Paid and split, part refunded",
 };
@@ -200,6 +216,8 @@ export const eventLabel = (kind: string) => {
     rider_assigned: "Rider assigned",
     rider_reassigned: "Rider changed",
     deadline_extended: "Farm deadline extended",
+    confirmed: "Confirmed it arrived in good condition",
+    released: "Farm paid",
   };
   return map[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 };

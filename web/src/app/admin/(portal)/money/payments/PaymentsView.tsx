@@ -1,9 +1,10 @@
 "use client";
 
-// A-60 Payments: every successful payment, newest first, and how Paystack
-// split it: each farm's share (after commission, and after any refund it owed
-// back), and what Farmkeke kept (commission and delivery fee). Below them,
-// the latest payments that failed, with Paystack's reason.
+// A-60 Payments: every successful payment, newest first: each farm's share
+// (after commission), held by Farmkeke until staff pay the farm (12 Dec 2026
+// on; before then Paystack split it straight to the farm), and what Farmkeke
+// kept (commission and delivery fee). Below them, the latest payments that
+// failed, with Paystack's reason.
 import { usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { adminRoutes } from "@/components/admin/routes";
@@ -32,7 +33,7 @@ export function PaymentsTable({ rows }: { rows: PaymentRow[] }) {
     { key: "amt", label: "Amount", render: (p) => <strong>{naira(p.amountKobo)}</strong> },
     {
       key: "farms",
-      label: "To farms",
+      label: "Farms' shares",
       className: "min-w-[220px]",
       render: (p) =>
         p.parts.length === 0 ? (
@@ -43,7 +44,7 @@ export function PaymentsTable({ rows }: { rows: PaymentRow[] }) {
               <li key={x.orderId}>
                 {x.farmName} ({x.orderNumber}): <strong>{naira(x.shareKobo)}</strong>
                 {x.heldKobo > 0 ? (
-                  <span className="block text-xs text-subtle">{naira(x.heldKobo)} held for its next order (under Paystack&apos;s ₦100 minimum)</span>
+                  <span className="block text-xs text-subtle">{naira(x.heldKobo)} held for its next order (under Paystack&apos;s old ₦100 split minimum)</span>
                 ) : null}
                 {x.recoveredKobo - x.heldKobo > 0 ? (
                   <span className="block text-xs text-subtle">{naira(x.recoveredKobo - x.heldKobo)} kept back for an earlier refund</span>
@@ -55,7 +56,11 @@ export function PaymentsTable({ rows }: { rows: PaymentRow[] }) {
         ),
     },
     { key: "fk", label: "Farmkeke kept", render: (p) => naira(p.farmkekeKobo) },
-    { key: "split", label: "Paystack split", render: (p) => p.splitCode ?? (p.simulated ? "Test, no split" : "–") },
+    {
+      key: "split",
+      label: "Farms paid",
+      render: (p) => (p.splitCode ? `By Paystack split (${p.splitCode})` : p.simulated ? "Held (test)" : "Held, paid from Payouts"),
+    },
   ];
   return (
     <DataTable
@@ -113,7 +118,7 @@ export function PaymentsView() {
     <>
       <PageHeader
         title="Payments"
-        description="Every payment and how Paystack split it. Farms get their share in their bank, usually the next working day. Paystack's fee is shared in proportion to each part."
+        description="Every payment and each farm's share of it. Farmkeke holds the shares and pays each farm from Payouts once its orders are confirmed. Payments before 12 Dec 2026 were split by Paystack straight to the farm."
         back={{ href: adminRoutes.money, label: "Money" }}
       />
       <Panel padded={false}>{status === "LoadingFirstPage" ? <TableSkeleton /> : <PaymentsTable rows={results as PaymentRow[]} />}</Panel>

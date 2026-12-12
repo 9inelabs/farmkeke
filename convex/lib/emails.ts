@@ -360,7 +360,7 @@ export function welcomeEmail(p: { to: string; name?: string }): Email {
       { label: "1. Choose", value: "Pick fresh produce from verified farms." },
       { label: "2. Pay safely", value: "Once the farm accepts, through Paystack." },
       { label: "3. Receive", value: "Delivery to your door, or pickup." },
-      { label: "4. Check", value: "Something wrong? Report it within a day." },
+      { label: "4. Check", value: "All good? Confirm it, and the farm is paid. Something wrong? Report a problem." },
     ]),
     BUTTON(cta.url, cta.label),
     SMALL(`You can change your details any time in ${LINK(links.account(), "your account")}.`),
@@ -376,7 +376,7 @@ export function welcomeEmail(p: { to: string; name?: string }): Email {
       "1. Choose fresh produce from verified farms.",
       "2. Pay safely once the farm accepts, through Paystack.",
       "3. Get it delivered to your door, or pick it up.",
-      "4. Check everything. Something wrong? Report it within a day.",
+      "4. Check everything. All good? Confirm it, and the farm is paid. Something wrong? Report a problem.",
     ],
     cta,
     extra: [`Your account: ${links.account()}`],
@@ -573,7 +573,7 @@ export function orderConfirmationEmail(p: {
     H2("What happens next"),
     acceptLine ? P(`Farms have <strong>24 hours</strong> to accept. If a farm doesn't, that order is cancelled and you aren't charged.`) : "",
     where ? P(where) : "",
-    P("When it arrives, check everything. Something wrong? Report it within a day. After that, your order closes."),
+    P("When it arrives, check everything, then confirm it on your order page so the farm is paid. Something wrong? Report a problem instead."),
     guestHtml,
     BUTTON(cta.url, cta.label),
   ].join("\n");
@@ -602,7 +602,7 @@ export function orderConfirmationEmail(p: {
       "What happens next",
       ...(acceptLine ? [acceptLine] : []),
       ...(whereText ? [whereText] : []),
-      "When it arrives, check everything. Something wrong? Report it within a day. After that, your order closes.",
+      "When it arrives, check everything, then confirm it on your order page so the farm is paid. Something wrong? Report a problem instead.",
       ...guestText,
     ],
     cta,
@@ -730,7 +730,7 @@ export function outForDeliveryEmail(
     H1("Your order is on its way"),
     P(`${esc(hi(p.name))} a Farmkeke rider is bringing order <strong>${esc(p.number)}</strong>.`),
     ROWS(rows),
-    P("Please check every item when it arrives. Something wrong? Report it from the order page within a day."),
+    P("Please check every item when it arrives, then confirm it on the order page. Something wrong? Report it there instead."),
     BUTTON(cta.url, cta.label),
   ].join("\n");
   const text = plain({
@@ -740,7 +740,7 @@ export function outForDeliveryEmail(
       `${hi(p.name)} a Farmkeke rider is bringing order ${p.number}.`,
       ...rows.map((r) => `${r.label}: ${r.value}`),
       "",
-      "Please check every item when it arrives. Something wrong? Report it from the order page within a day.",
+      "Please check every item when it arrives, then confirm it on the order page. Something wrong? Report it there instead.",
     ],
     cta,
     reason,
@@ -787,7 +787,7 @@ export function readyForPickupEmail(
     SMALL(`Show this code at ${place}. Only share it when you are collecting your order.`, "text-align:center;margin:-8px 0 20px;"),
     ROWS(rows),
     NOTE(`Please collect within <strong>${days} days</strong>, by <strong>${esc(p.collectBy)}</strong>.`),
-    P(`Check everything at ${place}. Something wrong? Report it within a day of collecting.`),
+    P(`Check everything at ${place}. Something wrong? Report it from your order page.`),
     BUTTON(cta.url, cta.label),
   ].join("\n");
   const text = plain({
@@ -805,7 +805,7 @@ export function readyForPickupEmail(
       ...(pt.phone ? [`Phone: ${pt.phone}`] : []),
       "",
       `Please collect within ${days} days, by ${p.collectBy}.`,
-      `Check everything at ${place}. Something wrong? Report it within a day of collecting.`,
+      `Check everything at ${place}. Something wrong? Report it from your order page.`,
     ],
     cta,
     reason,
@@ -829,18 +829,29 @@ export function orderDeliveredEmail(
     /** When the order closes, e.g. "Tue 18 Nov, 4:30pm" (a day after delivery). */
     reportBy?: string;
     isGuest?: boolean;
+    /** Held payment: Farmkeke pays the farm once the shopper confirms (no fixed report window). */
+    held?: boolean;
   },
 ): Email {
-  const cta = { label: "View your order", url: links.order(p.orderId) };
+  const cta = { label: p.held ? "Confirm you received it" : "View your order", url: links.order(p.orderId) };
   const reason = orderReason(p.number);
   const word = p.how === "collected" ? "collected" : "delivered";
   const until = p.reportBy ? `by ${p.reportBy}` : "within a day";
+  const heldNote =
+    "All good? Confirm you've received it on your order page, and Farmkeke pays the farm. " +
+    `Something wrong? ${LINK(links.reportProblem(p.orderId), "Report a problem")} instead. ` +
+    "Your money stays with Farmkeke until the farm is paid, and if you're owed money, Farmkeke refunds you.";
+  const heldText =
+    "All good? Confirm you've received it on your order page, and Farmkeke pays the farm. Something wrong? Report a problem instead. " +
+    "Your money stays with Farmkeke until the farm is paid, and if you're owed money, Farmkeke refunds you.";
   const body = [
     H1(`Your order was ${word}`),
     P(`${esc(hi(p.name))} order <strong>${esc(p.number)}</strong> from ${esc(p.farmName)} was ${word}. Please check every item.`),
     NOTE(
-      `Something wrong? ${LINK(links.reportProblem(p.orderId), "Report a problem")} <strong>${esc(until)}</strong>. ` +
-        "Our team looks into it, and if you're owed money, Farmkeke refunds you. After that, your order closes.",
+      p.held
+        ? heldNote
+        : `Something wrong? ${LINK(links.reportProblem(p.orderId), "Report a problem")} <strong>${esc(until)}</strong>. ` +
+            "Our team looks into it, and if you're owed money, Farmkeke refunds you. After that, your order closes.",
     ),
     p.isGuest ? SMALL("You ordered as a guest, so report it on the phone or computer you ordered on.") : "",
     BUTTON(cta.url, cta.label),
@@ -851,7 +862,9 @@ export function orderDeliveredEmail(
       "",
       `${hi(p.name)} order ${p.number} from ${p.farmName} was ${word}. Please check every item.`,
       "",
-      `Something wrong? Report a problem ${until}. Our team looks into it, and if you're owed money, Farmkeke refunds you. After that, your order closes.`,
+      p.held
+        ? heldText
+        : `Something wrong? Report a problem ${until}. Our team looks into it, and if you're owed money, Farmkeke refunds you. After that, your order closes.`,
       `Report a problem: ${links.reportProblem(p.orderId)}`,
       ...(p.isGuest ? ["", "You ordered as a guest, so report it on the phone or computer you ordered on."] : []),
     ],
@@ -861,7 +874,11 @@ export function orderDeliveredEmail(
   return {
     to: p.to,
     subject: oneLine(`Order ${p.number} ${word}. Please check it`),
-    html: page({ preheader: `Something wrong? Report it ${until}.`, body, reason }),
+    html: page({
+      preheader: p.held ? "All good? Confirm you received it so the farm gets paid." : `Something wrong? Report it ${until}.`,
+      body,
+      reason,
+    }),
     text,
   };
 }
@@ -1354,13 +1371,13 @@ export function orderReceivedEmail(p: {
               { title: "The farm accepts", note: "Farms have 24 hours to accept. If one doesn't, you aren't charged for it." },
               { title: "You get your bill", note: "By email, text and in the app. You'll have 12 hours to pay." },
               { title: "You collect at the farm", note: "We send the address and your 4-digit pickup code when it's ready." },
-              { title: "A day to report a problem", note: "Check everything. Something wrong? Report it within a day." },
+              { title: "Confirm it arrived", note: "Check everything. All good? Confirm it, and the farm is paid. Something wrong? Report a problem." },
             ]
           : [
               { title: "The farm accepts", note: "Farms have 24 hours to accept. If one doesn't, you aren't charged for it." },
               { title: "We arrange a rider and price the delivery", note: `To ${p.address}.` },
               { title: "You get your bill", note: "By email, text and in the app. You'll have 12 hours to pay." },
-              { title: "The rider brings your order", note: "Check everything. Something wrong? Report it within a day." },
+              { title: "The rider brings your order", note: "Check everything, then confirm it arrived, or report a problem." },
             ],
       ),
     ],
@@ -1403,7 +1420,7 @@ export function billEmail(p: {
         { label: "Total to pay", value: naira(p.totalKobo), strong: true },
       ]),
       b.note({ b: `Pay by ${p.payBy}.` }, " If it isn't paid by then, the order is cancelled and the farm is told."),
-      b.p("Pay securely through Paystack. Something wrong when your order arrives? Report it within a day and we'll sort it out."),
+      b.p("Pay securely through Paystack. Farmkeke holds the farm's share until you confirm your order arrived well. Something wrong? Report it and we'll sort it out."),
     ],
     cta: { label: `Pay ${naira(p.totalKobo)}`, url: p.link },
     after: [b.small("The link works on any phone or computer. Anyone you share it with can pay this bill, so keep it to yourself.")],
@@ -1899,7 +1916,7 @@ export function farmNewOrderEmail(
       ),
       b.p(
         p.unpaid
-          ? "It isn't paid yet. Once you accept, the shopper gets the bill. When they pay, Paystack sends your share straight to your bank. Hand it over only once it's paid."
+          ? "It isn't paid yet. Once you accept, the shopper gets the bill. When they pay, Farmkeke holds your share and pays it to your bank once they confirm the order. Hand it over only once it's paid."
           : "It's paid. Paystack has sent your share to your bank.",
       ),
       b.inApp(farmOrderPath(p.number)),
@@ -2007,7 +2024,7 @@ export function farmProblemReportedEmail(
       ...(p.note ? [b.quote("The shopper wrote", p.note)] : []),
       b.note(
         { b: `Please reply within ${p.replyHours} hours.` },
-        " Tell your side and add photos if you can. Farmkeke then decides within about 1 day. If the shopper is refunded, your part of it may come off your next orders.",
+        " Tell your side and add photos if you can. Farmkeke then decides within about 1 day. If the shopper is refunded, your part of it may come out of your share for this order.",
       ),
       b.inApp(farmOrderPath(p.number, "Problem report")),
     ],
@@ -2048,7 +2065,7 @@ export function farmProblemDecisionEmail(
     outcome: "full_refund" | "part_refund" | "no_refund";
     reason: string;
     refundKobo?: number;
-    /** What the farm owes back for the refund, taken from its next orders */
+    /** What the farm owes back for the refund (it had already been paid), taken off its next payout */
     farmDebtKobo?: number;
   },
 ): Email {
@@ -2057,7 +2074,7 @@ export function farmProblemDecisionEmail(
       ? "No refund. You keep your payment."
       : `Farmkeke refunded the shopper ${naira(p.refundKobo ?? 0)}${p.outcome === "part_refund" ? " for the affected items" : ""}.`;
   const debtLine = p.farmDebtKobo
-    ? `Your part of the refund, ${naira(p.farmDebtKobo)}, comes off your next orders before the rest is sent to you.`
+    ? `Your part of the refund, ${naira(p.farmDebtKobo)}, comes off your next payout.`
     : p.outcome === "no_refund"
       ? ""
       : "You don't owe anything for this refund.";
@@ -2132,7 +2149,7 @@ export function farmPayoutAccountChangedEmail(p: FarmRef & { bank: string; accou
         { label: "New bank account", value: p.bank, strong: true },
         ...(p.accountName ? [{ label: "Account name", value: p.accountName }] : []),
       ]),
-      b.p("From now on, Paystack sends your share of each payment to this account."),
+      b.p("From now on, Farmkeke pays your share for confirmed orders into this account."),
       b.note({ b: "Didn't make this change?" }, " Reply to this email or contact Farmkeke support now, and change your password."),
       b.inApp(["Switch to farmer mode", "Earnings", "Bank account"]),
     ],

@@ -1,5 +1,7 @@
 // F-10 Dashboard, premium redesign (Nov 2026): a deep green header with the
-// greeting, the farm, the bell, what Paystack sent the farm lately and the
+// greeting, the farm, the bell, what Farmkeke holds for the farm's paid
+// orders (expected payouts, a reference rather than a wallet; held payments,
+// 12 Dec 2026), what it was paid lately and the
 // order pipeline in frosted tiles; then quick actions (add a listing,
 // messages, reviews, low stock); orders waiting for a reply (with their
 // countdown); stock running low. Small, tight type. Since 22 Nov 2026 the
@@ -83,16 +85,18 @@ export function DashboardView(p: DashboardProps) {
           </View>
 
           <View style={styles.money}>
-            <Text style={styles.moneyLabel}>Paid to you, last 30 days</Text>
+            <Text style={styles.moneyLabel}>Expected from Farmkeke</Text>
             {d === undefined ? (
               <View style={styles.moneySkeleton} />
             ) : (
               <Text numberOfLines={1} adjustsFontSizeToFit style={styles.moneyValue}>
-                {formatNaira(d?.paid30dKobo ?? 0)}
+                {formatNaira(d?.expectedKobo ?? 0)}
               </Text>
             )}
             <Text numberOfLines={2} style={styles.moneySub}>
-              {d && d.owedKobo > 0 ? `${formatNaira(d.owedKobo)} owed for refunds comes off your next orders` : "Sent to your bank when shoppers pay"}
+              {d && d.owedKobo > 0
+                ? `${formatNaira(d.owedKobo)} owed for refunds comes off your next payout`
+                : `For paid orders, sent to your bank once confirmed. ${formatNaira(d?.paid30dKobo ?? 0)} paid in the last 30 days`}
             </Text>
           </View>
 

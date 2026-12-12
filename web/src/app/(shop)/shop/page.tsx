@@ -39,7 +39,7 @@ export default async function ShopHome() {
               <div>
                 <h2 className="h3">Buyer protection</h2>
                 <p className="sm mt-1.5 m:mt-1">
-                  You pay only once the farm accepts. Something wrong? Report it within a day and we&apos;ll sort it out.
+                  You pay only once the farm accepts, and the farm is paid once you confirm it arrived. Something wrong? We&apos;ll sort it out.
                 </p>
                 <Link
                   href={routes.buyerProtection}

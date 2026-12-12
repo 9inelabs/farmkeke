@@ -23,6 +23,7 @@ import {
   transition,
   type OrderStatus,
 } from "../lib/orders";
+import { payoutState } from "../lib/payouts";
 import { hitLimit } from "../lib/rateLimit";
 import { commissionOn, DAY, getRules, HOUR } from "../lib/settings";
 import { recordResponseTime } from "../lib/shop";
@@ -112,6 +113,32 @@ async function money(ctx: QueryCtx, order: Doc<"orders">) {
   return { productKobo: order.itemsTotalKobo, feeKobo, recoveredKobo: 0, netKobo: order.itemsTotalKobo - feeKobo, final: false };
 }
 
+/**
+ * Held payments (lib/payouts.ts): the farm's share for one order and where it
+ * stands, from "waiting for delivery" to "paid". Null for orders paid before
+ * 12 Dec 2026 (Paystack split) or not paid yet.
+ */
+async function payoutView(ctx: QueryCtx, order: Doc<"orders">) {
+  const state = payoutState(order);
+  if (state === null) return null;
+  const payout = order.payoutId ? await ctx.db.get("payouts", order.payoutId) : null;
+  const stage =
+    state !== "in_payout"
+      ? state
+      : payout?.status === "sent"
+        ? ("paid" as const)
+        : payout?.status === "failed"
+          ? ("payout_failed" as const)
+          : ("sending" as const);
+  return {
+    stage,
+    shareKobo: order.farmShareKobo ?? 0,
+    confirmedAt: order.confirmedAt ?? null,
+    paidAt: payout?.status === "sent" ? (payout.sentAt ?? null) : null,
+    reference: payout?.reference ?? null,
+  };
+}
+
 /** F-40 tabs. */
 export const list = query({
   args: {
@@ -168,7 +195,7 @@ export const dashboard = query({
     const accepted = await ordersIn(ctx, farm._id, TABS.accepted, 50);
     const disputed = await ordersIn(ctx, farm._id, TABS.disputed, 50);
     const rules = await getRules(ctx);
-    // The farm's shares from the last 30 days (Paystack sends each when the shopper pays)
+    // What Farmkeke has paid the farm in the last 30 days
     const since = Date.now() - 30 * DAY;
     const recent = await ctx.db
       .query("ledgerEntries")
@@ -184,6 +211,13 @@ export const dashboard = query({
       },
       newOrders: await Promise.all(waiting.slice(0, 5).map((o) => orderRow(ctx, o))),
       paid30dKobo: recent.reduce((s, e) => s + (e.kind === "farm_share" && e.status === "done" ? e.amountKobo : 0), 0),
+      // Held payments: what Farmkeke holds for the farm, paid once each order is confirmed (a reference, not a wallet)
+      expectedKobo: (
+        await ctx.db
+          .query("orders")
+          .withIndex("by_farmId_and_escrow", (q) => q.eq("farmId", farm._id).eq("escrow", "held"))
+          .take(500)
+      ).reduce((s, o) => s + (o.payoutId === undefined ? Math.max(0, o.farmShareKobo ?? 0) : 0), 0),
       // Refunds Farmkeke paid that this farm still owes back
       owedKobo: Math.max(farm.owedKobo ?? 0, 0),
       commissionBps: rules.commissionBps,
@@ -211,6 +245,8 @@ export const get = query({
       consumer: { firstName: order.contact.name.split(/\s+/)[0] ?? "", phone: order.contact.phone },
       declineNote: order.declineNote ?? null,
       money: await money(ctx, order),
+      // Held payments: where the farm's share for this order stands
+      payout: await payoutView(ctx, order),
       next: nextStep(order),
       // "Not paid yet": the rider collects, or the shopper collects, once they pay
       paymentPending: order.escrow === "none" && isActive(order),
@@ -372,13 +408,21 @@ export const confirmCollection = mutation({
     await hitLimit(ctx, `collect:${order._id}`, 5, HOUR);
     const code = args.code.replace(/\D/g, "");
     if (!order.pickupCode || code !== order.pickupCode) throw new ConvexError({ code: "WRONG_PICKUP_CODE" });
-    const collected = await transition(ctx, order, "collected", actor, { deliveredAt: Date.now() });
+    // Held payments: the shopper's code at the farm counts as confirming they have it
+    const now = Date.now();
+    const held = order.heldAt !== undefined;
+    const collected = await transition(ctx, order, "collected", actor, {
+      deliveredAt: now,
+      ...(held ? { confirmedAt: now, confirmedVia: "pickup_code" as const } : {}),
+    });
     await notifyConsumer(
       ctx,
       collected,
       "order_collected",
       `Order ${order.number} was collected`,
-      "Check everything. Something wrong? Report it from your order page within 24 hours.",
+      held
+        ? "Check everything. Something wrong? Report it from your order page as soon as you can."
+        : "Check everything. Something wrong? Report it from your order page within 24 hours.",
     );
   },
 });

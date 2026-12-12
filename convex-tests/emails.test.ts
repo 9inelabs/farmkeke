@@ -128,13 +128,14 @@ test("each shop status change sends the right email (delivery)", async () => {
   await as(t, s.admin).mutation(api.admin.dispatch.recordStep, { orderId, step: "delivered" });
   await flush(t);
   expect(mail.to(shopper)).toEqual(["Order FK-10001 delivered. Please check it"]);
-  // It gives the time the order closes: a day to report a problem
+  // Held payments: it asks the shopper to confirm they received it (no fixed time to report)
   const delivered = mail.sent.find((m) => m.subject.startsWith("Order FK-10001 delivered"))!;
-  expect(delivered.text).toMatch(/Something wrong\? Report a problem by .+\. Our team looks into it/);
-  expect(delivered.text).not.toMatch(/held|confirm receipt/i);
+  expect(delivered.text).toMatch(/All good\? Confirm you've received it on your order page, and Farmkeke pays the farm/);
+  expect(delivered.text).toMatch(/Something wrong\? Report a problem instead/);
+  expect(delivered.text).not.toMatch(/Report a problem by/);
 
   // A day later with no problem reported: the order closes and the review ask goes out.
-  // The farm was paid in the split, so no release or payout emails follow.
+  // Closing never pays the farm: its money stays held, so no payout email follows.
   mail.clear();
   vi.advanceTimersByTime(25 * HOUR);
   await t.mutation(internal.orders.system.flagUnconfirmed, {});

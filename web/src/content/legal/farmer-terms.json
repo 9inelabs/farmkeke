@@ -3,7 +3,7 @@
   "nav": "Farmer terms",
   "draft": false,
   "description": "The rules for farmers who sell on Farmkeke: applying, listing, orders, getting paid, commission and problem reports.",
-  "short": "**In short:** you sell your own produce at your own prices, and sign in to farmer mode with your phone number and a 4-digit PIN. Shoppers pay through Paystack after you accept their order, and Paystack sends your share straight to your bank account. You accept orders within 24 hours, keep listings honest, and reply to problem reports within 12 hours. Farmkeke keeps a 5% commission on the products you sell.",
+  "short": "**In short:** you sell your own produce at your own prices, and sign in to farmer mode with your phone number and a 4-digit PIN. Shoppers pay through Paystack after you accept their order. Farmkeke holds your share until the shopper confirms the order arrived in good condition, then pays it to your bank account. You accept orders within 24 hours, keep listings honest, and reply to problem reports within 12 hours. Farmkeke keeps a 5% commission on the products you sell.",
   "sections": [
     {
       "title": "About these terms",
@@ -100,11 +100,11 @@
       "blocks": [
         {
           "ul": [
-            "Shoppers pay through Paystack after you accept their order. Paystack splits each payment: your share goes straight to your registered bank account, and Farmkeke receives its commission and the delivery fee. Farmkeke does not hold your money.",
+            "Shoppers pay through Paystack after you accept their order, into Farmkeke's account. Farmkeke holds your share (the price of your produce, less our commission) until the order is confirmed: by the shopper, by their pickup code at your farm, or by our team after calling the shopper. Our team then pays your confirmed orders to your registered bank account in one transfer. Paystack's transfer fee for that payout (currently ₦10 to ₦50) comes off it. Your app shows what you're expecting; it is a reference, not a balance you can withdraw.",
             "Paystack pays your share on its normal settlement schedule, usually the next working day. Your earnings show in the app.",
             "Farmkeke keeps a commission of **5% of the product total** of each order. Delivery fees go to Farmkeke to pay for delivery and are not part of your earnings. If we change the commission rate, we tell you at least 30 days before.",
             "Paystack's transaction fee is shared between you and Farmkeke, in proportion to each side's part of the payment.",
-            "If a shopper is refunded because of a problem with your order, Farmkeke refunds them first and takes that amount from your share of your next orders. The app shows anything you owe.",
+            "If a shopper is refunded because of a problem with your order, the refund comes out of your held share for that order. If you were already paid for it, Farmkeke takes that amount off your next payout. The app shows anything you owe.",
             "When you are approved, your bank account is set up with Paystack to receive your share. It must be a valid Nigerian account in your name. Payments sent to a wrong account you gave us may not be recoverable.",
             "We may pause your farm's sales while we look into a problem report, a suspected fraud or a mistake. We tell you why.",
             "You are responsible for your own taxes on your sales."
@@ -182,5 +182,5 @@
       "id": "s12"
     }
   ],
-  "updated": "22 November 2026"
+  "updated": "12 December 2026"
 }

@@ -141,7 +141,12 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             deliveredAt?: number | undefined;
             unconfirmedFlaggedAt?: number | undefined;
             confirmedAt?: number | undefined;
+            confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+            confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+            confirmNote?: string | undefined;
             releasedAt?: number | undefined;
+            heldAt?: number | undefined;
+            payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
             farmShareKobo?: number | undefined;
             endedAt?: number | undefined;
             declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;
@@ -180,7 +185,7 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
                 quantity: number;
             }[];
         };
-        fieldPaths: ("number" | "_creationTime" | "deliveryFeeKobo" | "address" | "userId" | "status" | "commissionKobo" | "recoveredKobo" | "farmId" | "fulfilment" | "contact" | "pickupPointId" | "window" | "itemsTotalKobo" | "totalKobo" | "paidAt" | "address.street" | "address.landmark" | "address.serviceAreaId" | "address.areaName" | "address.lga" | "address.state" | "address.latitude" | "address.longitude" | "address.note" | "contact.phone" | "contact.name" | "contact.email" | "window.day" | "window.from" | "window.to" | "escrow" | "checkoutId" | "escrowHold" | "holdReason" | "items" | "pickupCode" | "respondBy" | "respondReminderAt" | "expiryJobId" | "acceptedAt" | "preparingAt" | "packedAt" | "readyAt" | "handedOverAt" | "arrivedAt" | "collectBy" | "pickupOverdueAt" | "deliveredAt" | "unconfirmedFlaggedAt" | "confirmedAt" | "releasedAt" | "farmShareKobo" | "endedAt" | "declineReason" | "declineNote" | "cancelReason" | "riderId" | "riderCollectAt" | "disputeId" | "reviewedAt" | "deliveryPricedAt" | "deliveryPricedBy" | "claimedFrom") | "_id";
+        fieldPaths: ("number" | "_creationTime" | "deliveryFeeKobo" | "address" | "userId" | "status" | "commissionKobo" | "recoveredKobo" | "farmId" | "fulfilment" | "contact" | "pickupPointId" | "window" | "itemsTotalKobo" | "totalKobo" | "paidAt" | "address.street" | "address.landmark" | "address.serviceAreaId" | "address.areaName" | "address.lga" | "address.state" | "address.latitude" | "address.longitude" | "address.note" | "contact.phone" | "contact.name" | "contact.email" | "window.day" | "window.from" | "window.to" | "escrow" | "checkoutId" | "escrowHold" | "holdReason" | "items" | "pickupCode" | "respondBy" | "respondReminderAt" | "expiryJobId" | "acceptedAt" | "preparingAt" | "packedAt" | "readyAt" | "handedOverAt" | "arrivedAt" | "collectBy" | "pickupOverdueAt" | "deliveredAt" | "unconfirmedFlaggedAt" | "confirmedAt" | "confirmedVia" | "confirmedById" | "confirmNote" | "releasedAt" | "heldAt" | "payoutId" | "farmShareKobo" | "endedAt" | "declineReason" | "declineNote" | "cancelReason" | "riderId" | "riderCollectAt" | "disputeId" | "reviewedAt" | "deliveryPricedAt" | "deliveryPricedBy" | "claimedFrom") | "_id";
         indexes: {
             by_checkoutId: ["checkoutId", "_creationTime"];
             by_userId: ["userId", "_creationTime"];
@@ -190,6 +195,7 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             by_status_and_deliveredAt: ["status", "deliveredAt", "_creationTime"];
             by_status_and_collectBy: ["status", "collectBy", "_creationTime"];
             by_escrow: ["escrow", "_creationTime"];
+            by_farmId_and_escrow: ["farmId", "escrow", "_creationTime"];
             by_status: ["status", "_creationTime"];
             by_riderId: ["riderId", "_creationTime"];
             by_window_day_and_address_serviceAreaId: ["window.day", "address.serviceAreaId", "_creationTime"];
@@ -816,6 +822,40 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
         searchIndexes: {};
         vectorIndexes: {};
     };
+    payouts: {
+        document: {
+            _id: import("convex/values").GenericId<"payouts">;
+            _creationTime: number;
+            sending?: boolean | undefined;
+            failureReason?: string | undefined;
+            sendStartedAt?: number | undefined;
+            sentAt?: number | undefined;
+            transferCode?: string | undefined;
+            recipientCode?: string | undefined;
+            grossKobo?: number | undefined;
+            debtKobo?: number | undefined;
+            feeKobo?: number | undefined;
+            releasedBy?: import("convex/values").GenericId<"users"> | undefined;
+            status: "failed" | "pending" | "sent";
+            reference: string;
+            bankName: string;
+            attempts: number;
+            farmId: import("convex/values").GenericId<"farms">;
+            amountKobo: number;
+            provider: "paystack" | "simulated";
+            accountLast4: string;
+        };
+        fieldPaths: ("sending" | "_creationTime" | "status" | "reference" | "bankName" | "attempts" | "farmId" | "amountKobo" | "provider" | "failureReason" | "sendStartedAt" | "sentAt" | "transferCode" | "recipientCode" | "accountLast4" | "grossKobo" | "debtKobo" | "feeKobo" | "releasedBy") | "_id";
+        indexes: {
+            by_farmId: ["farmId", "_creationTime"];
+            by_status: ["status", "_creationTime"];
+            by_reference: ["reference", "_creationTime"];
+            by_id: ["_id"];
+            by_creation_time: ["_creationTime"];
+        };
+        searchIndexes: {};
+        vectorIndexes: {};
+    };
     riders: {
         document: {
             _id: import("convex/values").GenericId<"riders">;
@@ -959,36 +999,6 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
         searchIndexes: {};
         vectorIndexes: {};
     };
-    payouts: {
-        document: {
-            _id: import("convex/values").GenericId<"payouts">;
-            _creationTime: number;
-            sending?: boolean | undefined;
-            failureReason?: string | undefined;
-            sendStartedAt?: number | undefined;
-            sentAt?: number | undefined;
-            transferCode?: string | undefined;
-            recipientCode?: string | undefined;
-            status: "failed" | "pending" | "sent";
-            reference: string;
-            bankName: string;
-            attempts: number;
-            farmId: import("convex/values").GenericId<"farms">;
-            amountKobo: number;
-            provider: "paystack" | "simulated";
-            accountLast4: string;
-        };
-        fieldPaths: ("sending" | "_creationTime" | "status" | "reference" | "bankName" | "attempts" | "farmId" | "amountKobo" | "provider" | "failureReason" | "sendStartedAt" | "sentAt" | "transferCode" | "recipientCode" | "accountLast4") | "_id";
-        indexes: {
-            by_farmId: ["farmId", "_creationTime"];
-            by_status: ["status", "_creationTime"];
-            by_reference: ["reference", "_creationTime"];
-            by_id: ["_id"];
-            by_creation_time: ["_creationTime"];
-        };
-        searchIndexes: {};
-        vectorIndexes: {};
-    };
     ledgerEntries: {
         document: {
             _id: import("convex/values").GenericId<"ledgerEntries">;
@@ -996,16 +1006,16 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             note?: string | undefined;
             actorId?: import("convex/values").GenericId<"users"> | undefined;
             simulated?: boolean | undefined;
-            refundId?: import("convex/values").GenericId<"refunds"> | undefined;
             payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
+            refundId?: import("convex/values").GenericId<"refunds"> | undefined;
             status: "failed" | "pending" | "done";
-            kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered";
+            kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered" | "transfer_fee";
             farmId: import("convex/values").GenericId<"farms">;
             checkoutId: import("convex/values").GenericId<"checkouts">;
             orderId: import("convex/values").GenericId<"orders">;
             amountKobo: number;
         };
-        fieldPaths: ("note" | "_creationTime" | "status" | "kind" | "farmId" | "actorId" | "simulated" | "checkoutId" | "orderId" | "amountKobo" | "refundId" | "payoutId") | "_id";
+        fieldPaths: ("note" | "_creationTime" | "status" | "kind" | "farmId" | "actorId" | "simulated" | "checkoutId" | "payoutId" | "orderId" | "amountKobo" | "refundId") | "_id";
         indexes: {
             by_orderId: ["orderId", "_creationTime"];
             by_farmId: ["farmId", "_creationTime"];
@@ -1176,11 +1186,11 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             commissionKobo: number;
             farmId: import("convex/values").GenericId<"farms">;
             itemsTotalKobo: number;
+            payoutId: import("convex/values").GenericId<"payouts">;
             orderId: import("convex/values").GenericId<"orders">;
             amountKobo: number;
-            payoutId: import("convex/values").GenericId<"payouts">;
         };
-        fieldPaths: ("_creationTime" | "commissionKobo" | "farmId" | "itemsTotalKobo" | "orderId" | "amountKobo" | "payoutId") | "_id";
+        fieldPaths: ("_creationTime" | "commissionKobo" | "farmId" | "itemsTotalKobo" | "payoutId" | "orderId" | "amountKobo") | "_id";
         indexes: {
             by_payoutId: ["payoutId", "_creationTime"];
             by_orderId: ["orderId", "_creationTime"];

@@ -1,7 +1,7 @@
-// W-81 Buyer protection (was /escrow, which redirects here). Since the
-// Paystack split, Farmkeke doesn't hold shoppers' money: you pay only after
-// the farm accepts, Paystack sends the farm its share at once, and if
-// something's wrong (reported within a day) Farmkeke refunds you.
+// W-81 Buyer protection (was /escrow, which redirects here). Held payments
+// (12 Dec 2026): you pay only after the farm accepts, Farmkeke holds the
+// farm's share until you confirm the order arrived in good condition, and if
+// something's wrong (reported before the farm is paid) Farmkeke refunds you.
 import {
   ArrowRight,
   Check,
@@ -27,7 +27,7 @@ import { routes } from "@/lib/routes";
 export const metadata: Metadata = {
   title: "Buyer protection",
   description:
-    "You pay only after the farm accepts your order. If something is wrong, report it within a day of delivery and Farmkeke sorts it out, with a refund if you're owed one.",
+    "You pay only after the farm accepts your order, and Farmkeke holds the farm's share until you confirm it arrived in good condition. If something is wrong, Farmkeke sorts it out, with a refund if you're owed one.",
 };
 
 const FLOW: Array<{ icon: LucideIcon; title: string; body: string; box: string; tile?: React.CSSProperties; bodyColor: string }> = [
@@ -41,7 +41,7 @@ const FLOW: Array<{ icon: LucideIcon; title: string; body: string; box: string; 
   {
     icon: Lock,
     title: "You pay securely",
-    body: "Pay your bill through Paystack by card, transfer or USSD. Paystack sends the farm its share.",
+    body: "Pay your bill through Paystack by card, transfer or USSD. Farmkeke holds the farm's share for now.",
     box: "bg-forest text-white",
     tile: { background: "rgba(169,214,84,0.18)", color: "#A9D654" },
     bodyColor: "text-on-forest",
@@ -55,8 +55,8 @@ const FLOW: Array<{ icon: LucideIcon; title: string; body: string; box: string; 
   },
   {
     icon: ShieldCheck,
-    title: "A day to report",
-    body: "Something wrong? Report it within a day. If not, your order closes.",
+    title: "Confirm, then the farm is paid",
+    body: "All good? Confirm it, and Farmkeke pays the farm. Something wrong? Report it first.",
     box: "bg-lime text-ink",
     tile: { background: "rgba(255,255,255,0.5)", color: "#1E3B16" },
     // Forest on lime reads clearly (grey on lime didn't meet contrast, audit WEB-05)
@@ -77,7 +77,7 @@ const CASES: Array<[LucideIcon, string, string, string, string]> = [
     "b-held",
     "We look into it",
     "Something is wrong",
-    "Report it within a day of delivery or collection. The farm has 12 hours to reply, and we decide within about a day.",
+    "Report it from your order page before the farm is paid. The farm has 12 hours to reply, and we decide within about a day.",
   ],
   [
     RefreshCw,
@@ -97,7 +97,7 @@ const CASES: Array<[LucideIcon, string, string, string, string]> = [
 
 const GOOD_TO_KNOW = [
   "You pay only after the farm accepts, so you're never charged for an order a farm can't fill.",
-  "Problems can be reported for a day after your order is delivered or collected. After that, it closes.",
+  "The farm is paid only after you confirm your order arrived in good condition, or our team confirms it with you by phone. You can report a problem until then.",
   "Guest orders can only be reported on the device you ordered from, or after adding them to an account.",
   "Card payments are handled by Paystack. Farmkeke never sees your full card number.",
 ];
@@ -110,8 +110,9 @@ export default function BuyerProtectionPage() {
           <Eyebrow icon={ShieldCheck}>Buyer protection</Eyebrow>
           <h1 className={S.h1}>Pay only for what a farm can deliver</h1>
           <p className={lead}>
-            You pay only after the farm accepts your order. If anything arrives wrong, report it within a day and
-            Farmkeke sorts it out, with a refund if you&apos;re owed one.
+            You pay only after the farm accepts your order, and Farmkeke holds the farm&apos;s share until you confirm it
+            arrived in good condition. If anything arrives wrong, report it and Farmkeke sorts it out, with a refund if
+            you&apos;re owed one.
           </p>
         </FadeUp>
       </section>

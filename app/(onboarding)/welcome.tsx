@@ -226,7 +226,7 @@ export default function Welcome() {
             <Text style={[styles.title, styles.onDark]} accessibilityRole="header">
               Pay only once the farm <Text style={[styles.title, styles.lime]}>accepts</Text>
             </Text>
-            <Text style={[styles.body, styles.bodyDark]}>If anything arrives wrong, report it within a day and we'll make it right.</Text>
+            <Text style={[styles.body, styles.bodyDark]}>The farm is paid only once you confirm it arrived well. If anything is wrong, we'll make it right.</Text>
           </SlideText>
           <View style={styles.bottomRow}>
             <Button label="Get started" iconRight={ArrowRight} size="hero" fullWidth onPress={finish} style={styles.flex} />

@@ -3,26 +3,16 @@ import type { QueryCtx } from "../_generated/server";
 export type SplitPart = {
     orderId: Id<"orders">;
     farmId: Id<"farms">;
-    /** The farm's Paystack subaccount (none in test mode, or not set up yet) */
+    /** Paystack split only (before 12 Dec 2026): the farm's subaccount */
     subaccount?: string;
-    /** What Paystack sends the farm, before Paystack's fee share */
+    /** The farm's share: products minus commission */
     shareKobo: number;
     commissionKobo: number;
-    /** Debt taken from this share (negative: a credit added to it) */
+    /** Paystack split only: debt taken from the share (negative: a credit). 0 when held. */
     recoveredKobo: number;
-    /**
-     * A share too small for Paystack to split (MIN_SPLIT_KOBO), held as a
-     * credit for the farm's next order instead: counted in recoveredKobo, so
-     * the farm's owedKobo goes down by it, and its next share goes up by it.
-     */
+    /** Paystack split only (11–12 Dec 2026): a share under Paystack's ₦100 split minimum */
     heldKobo?: number;
 };
-/**
- * Paystack refuses a split whose farm shares add up to less than ₦100
- * ("Invalid sharing configuration, the total must be equal to or greater than
- * 100", seen 11 Dec 2026 on ₦100 orders).
- */
-export declare const MIN_SPLIT_KOBO = 10000;
 /** The checkout's orders a payment now pays for: accepted and billed, not ended, not paid. */
 export declare const paysFor: (o: Doc<"orders">) => boolean;
 export declare function ordersPaidBy(ctx: QueryCtx, checkoutId: Id<"checkouts">): Promise<{
@@ -65,7 +55,12 @@ export declare function ordersPaidBy(ctx: QueryCtx, checkoutId: Id<"checkouts">)
     deliveredAt?: number | undefined;
     unconfirmedFlaggedAt?: number | undefined;
     confirmedAt?: number | undefined;
+    confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+    confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+    confirmNote?: string | undefined;
     releasedAt?: number | undefined;
+    heldAt?: number | undefined;
+    payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
     farmShareKobo?: number | undefined;
     endedAt?: number | undefined;
     declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;
@@ -104,16 +99,5 @@ export declare function ordersPaidBy(ctx: QueryCtx, checkoutId: Id<"checkouts">)
         quantity: number;
     }[];
 }[]>;
-/** Each farm's part of a payment for the checkout, as it stands now. */
+/** Each farm's share of a payment for the checkout, as it stands now. */
 export declare function planSplit(ctx: QueryCtx, checkoutId: Id<"checkouts">): Promise<SplitPart[]>;
-/** Paystack's split, for /split: a flat amount per subaccount, the rest to Farmkeke. */
-export declare function paystackSplit(parts: SplitPart[], name: string): {
-    name: string;
-    type: string;
-    currency: string;
-    subaccounts: {
-        subaccount: string;
-        share: number;
-    }[];
-    bearer_type: string;
-} | null;

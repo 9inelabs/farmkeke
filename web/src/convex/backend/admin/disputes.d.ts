@@ -259,9 +259,12 @@ export declare const sendMessage: import("convex/server").RegisteredMutation<"pu
     messageId: import("convex/values").GenericId<"disputeMessages">;
 }>>;
 /**
- * A-72: decide the money. The farm was paid its share when the shopper paid
- * (Paystack split), so refunds come from Farmkeke and, unless chargeFarm is
- * false, the farm's part is owed back from its next orders.
+ * A-72: decide the money. Refunds come from Farmkeke. Held payments (since
+ * 12 Dec 2026): the farm's part comes off its held share for the order, and
+ * the decision counts as confirming the order, so what's left is ready to pay
+ * out. Paystack split orders (17 Nov to 12 Dec 2026): the farm already has its
+ * share, so its part is owed back from its next payout. Either way, not when
+ * chargeFarm is false.
  * - released: no refund; the farm keeps its share.
  * - refunded: full refund, delivery fee included; the order is cancelled.
  * - split: part refund of the products (never the delivery fee).

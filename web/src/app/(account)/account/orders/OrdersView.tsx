@@ -170,7 +170,7 @@ function ActiveCard({ o, now }: { o: OrderRow; now: number }) {
           <span className="min-w-[220px] flex-1 text-sm text-[#2E3A28] m:min-w-0">
             {o.status === "collected" ? "Collected" : "Delivered"}
             {o.deliveredAt ? ` ${relDay(lagosDay(o.deliveredAt), now)} at ${hm(o.deliveredAt)}` : ""}. Check your items.
-            Something wrong? Report it within a day.
+            Confirm it arrived, or report a problem.
           </span>
           <ButtonLink href={routes.reportProblem(o._id)} variant="ghost" size="sm">
             Report a problem

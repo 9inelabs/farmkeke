@@ -115,9 +115,11 @@ export type OrderDetail = {
   canMarkArrived: boolean;
   /** Paid pickup waiting to be collected: the shopper can say they have it (since 22 Nov 2026) */
   canMarkCollected?: boolean;
-  /** Problems can be reported until the order closes (a day after delivery or collection) */
+  /** Held payments: no fixed time (until the farm is paid). Older orders: until the order closes (a day after delivery or collection) */
   canReport: boolean;
   reportBy: number | null;
+  /** Held payments: "I've received it" (delivered or collected, not confirmed, farm not paid yet) */
+  canConfirmReceipt?: boolean;
   viewOnly: boolean;
   /** Phase 5 (W-51c, view only): the order's email, masked ("a***@gmail.com"); null without one */
   linkEmailHint?: string | null;

@@ -146,22 +146,7 @@ export declare const beginAttempt: import("convex/server").RegisteredMutation<"i
     email: string;
     authorizationCode: string | undefined;
     checkoutReference: string;
-    split: {
-        name: string;
-        type: string;
-        currency: string;
-        subaccounts: {
-            subaccount: string;
-            share: number;
-        }[];
-        bearer_type: string;
-    } | null;
 }>>;
-/** Records the Paystack split made for an attempt. */
-export declare const attemptSplit: import("convex/server").RegisteredMutation<"internal", {
-    reference: string;
-    splitCode: string;
-}, Promise<void>>;
 /** Records the Paystack page we opened. */
 export declare const attemptOpened: import("convex/server").RegisteredMutation<"internal", {
     reference: string;

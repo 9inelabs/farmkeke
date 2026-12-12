@@ -35,6 +35,11 @@ const MESSAGES: Record<string, string> = {
   ONE_NEEDS_A_SIDE: "Choose Shoppers or Farmers for a message to one person.",
   LINK_NOT_FOR_BOTH: "A message to shoppers and farmers can only open the message itself.",
   LINK_WRONG_SIDE: "That place isn't in the app this group uses. Pick another.",
+  NOT_READY: "Something changed since the page loaded (a problem was reported, a refund, or it was already paid). The list has the latest.",
+  NOTHING_TO_SEND: "Nothing to send: what the farm owes for earlier refunds, plus Paystack's fee, is more than these orders' shares.",
+  NO_ORDERS: "Pick at least one order.",
+  CANNOT_CONFIRM: "This order can't be confirmed now. It may not be delivered yet, or it's already confirmed or paid.",
+  NOTE_REQUIRED: "Add a note about the call. It's saved in the audit log.",
   LINK_NOT_FOUND: "We couldn't find that product, farm or category. Check it's live, then try again.",
 };
 

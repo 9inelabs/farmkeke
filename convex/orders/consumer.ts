@@ -14,6 +14,7 @@ import {
   collectFromView,
   deliveredByShopper,
   isActive,
+  logOrderEvent,
   orderCore,
   orderRow,
   pickupPointView,
@@ -21,6 +22,8 @@ import {
   reportBy,
   transition,
 } from "../lib/orders";
+import { naira, notifyFarm } from "../lib/notify";
+import { canConfirmReceipt, canReportHeld } from "../lib/payouts";
 import { normalizeNigerianPhone } from "../lib/phone";
 import { DAY, getRules, HOUR } from "../lib/settings";
 
@@ -72,7 +75,9 @@ async function billView(ctx: QueryCtx, order: Doc<"orders">, viewOnly: boolean) 
 
 async function consumerView(ctx: QueryCtx, order: Doc<"orders">, viewOnly: boolean) {
   const core = await orderCore(ctx, order);
-  const closesAt = reportBy(order, await getRules(ctx));
+  // Held payments: problems can be reported until the farm is paid, with no fixed time
+  const held = order.heldAt !== undefined;
+  const closesAt = held ? null : reportBy(order, await getRules(ctx));
   return {
     ...core,
     bill: await billView(ctx, order, viewOnly),
@@ -84,9 +89,12 @@ async function consumerView(ctx: QueryCtx, order: Doc<"orders">, viewOnly: boole
     canMarkArrived: !viewOnly && canSayArrived(order),
     // Paid and waiting to be collected: the shopper can say they have it (the farm needn't scan)
     canMarkCollected: !viewOnly && canSayCollected(order),
-    // Problems are reported until the order closes, a day after delivery or collection
-    canReport: !viewOnly && reachedShopper(order) && order.disputeId === undefined,
+    // Held payments: until the farm is paid. Before (Paystack split): until
+    // the order closes, a day after delivery or collection
+    canReport: !viewOnly && (held ? canReportHeld(order) : reachedShopper(order) && order.disputeId === undefined),
     reportBy: closesAt,
+    // Held payments: "I've received it": the order arrived in good condition, so the farm can be paid
+    canConfirmReceipt: !viewOnly && canConfirmReceipt(order),
     viewOnly,
     // W-51c: an account with this email picks the order up (orders are only
     // ever linked by email, never by phone). Masked; null without an email.
@@ -201,10 +209,9 @@ export const placedSummary = query({
 
 /**
  * "It's arrived": the shopper marks a paid delivery delivered, without
- * waiting for staff (who may not have marked it out for delivery yet). The
- * farm was paid when the shopper paid (Paystack split), so this only starts
- * the day in which a problem can be reported (buyer protection); the order
- * closes by itself after that.
+ * waiting for staff (who may not have marked it out for delivery yet). It
+ * doesn't pay the farm: the shopper then checks the order and confirms it
+ * arrived in good condition (confirmReceipt), or reports a problem.
  */
 export const markArrived = mutation({
   args: { orderId: v.id("orders") },
@@ -224,8 +231,8 @@ export const markArrived = mutation({
 /**
  * "Collected": the shopper confirms they have a pickup order when the farm
  * didn't scan their code (scanning is optional for the farm since 22 Nov
- * 2026). Like "It's arrived", it starts the day in which a problem can be
- * reported, then the order closes by itself.
+ * 2026). They collected it themselves, so it also counts as confirming it
+ * (held payments): the farm can be paid. Problems can still be reported until then.
  */
 export const markCollected = mutation({
   args: { orderId: v.id("orders") },
@@ -238,7 +245,44 @@ export const markCollected = mutation({
     if (order.escrow === "none" && isActive(order)) throw new ConvexError({ code: "NOT_PAID_YET" });
     if (!canSayCollected(order)) throw new ConvexError({ code: "NOT_READY_TO_COLLECT", status: order.status });
     const actor = { kind: user.isAnonymous ? ("guest" as const) : ("consumer" as const), id: user._id };
-    await transition(ctx, order, "collected", actor, { deliveredAt: Date.now() }, "The shopper said they collected it");
+    const now = Date.now();
+    await transition(
+      ctx,
+      order,
+      "collected",
+      actor,
+      { deliveredAt: now, ...(order.heldAt !== undefined ? { confirmedAt: now, confirmedVia: "shopper" as const, confirmedById: user._id } : {}) },
+      "The shopper said they collected it",
+    );
+    return null;
+  },
+});
+
+/**
+ * "I've received it": the shopper confirms a delivered (or collected) order
+ * arrived in good condition. Farmkeke holds the farm's share until then;
+ * staff can now pay the farm. A problem can still be reported until they do.
+ */
+export const confirmReceipt = mutation({
+  args: { orderId: v.id("orders") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const order = await ctx.db.get("orders", args.orderId);
+    // Guests: only the identity (device) that placed the order
+    if (order === null || order.userId !== user._id) throw new ConvexError({ code: "NOT_FOUND" });
+    if (order.confirmedAt !== undefined) return null;
+    if (!canConfirmReceipt(order)) throw new ConvexError({ code: "CANNOT_CONFIRM", status: order.status });
+    await ctx.db.patch("orders", order._id, { confirmedAt: Date.now(), confirmedVia: "shopper", confirmedById: user._id });
+    const actor = { kind: user.isAnonymous ? ("guest" as const) : ("consumer" as const), id: user._id };
+    await logOrderEvent(ctx, order._id, "confirmed", actor, "The shopper confirmed it arrived in good condition");
+    await notifyFarm(
+      ctx,
+      order,
+      "order_confirmed",
+      `Order ${order.number} was confirmed`,
+      `The shopper confirmed it arrived in good condition. Farmkeke will pay your ${naira(order.farmShareKobo ?? 0)} share to your bank.`,
+      false,
+    );
     return null;
   },
 });

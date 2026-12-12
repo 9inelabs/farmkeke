@@ -384,7 +384,7 @@ export function PayFlow({ checkoutId: fromRoute, payToken, returned = false }: P
           <View style={styles.held}>
             <ShieldCheck size={16} color={colors.lime} variant="solid" />
             <Text variant="small" color={colors.white}>
-              Secured by Paystack. Something wrong? Report it within a day
+              Secured by Paystack. The farm is paid once you confirm it arrived
             </Text>
           </View>
         </View>

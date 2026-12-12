@@ -139,6 +139,19 @@ async function ordersInProgress(ctx: MutationCtx, userId: Id<"users">) {
           .take(100)
       ).length;
     }
+    // Held payments: a closed order whose money Farmkeke still holds for the
+    // farm, or a payout still on its way, must be paid out before it can go
+    const held = await ctx.db
+      .query("orders")
+      .withIndex("by_farmId_and_escrow", (q) => q.eq("farmId", farm._id).eq("escrow", "held"))
+      .take(100);
+    count += held.filter((o) => ENDED.includes(o.status) && o.payoutId === undefined && (o.farmShareKobo ?? 0) > 0).length;
+    const payouts = await ctx.db
+      .query("payouts")
+      .withIndex("by_farmId", (q) => q.eq("farmId", farm._id))
+      .order("desc")
+      .take(20);
+    count += payouts.filter((p) => p.status === "pending").length;
   }
   return count;
 }

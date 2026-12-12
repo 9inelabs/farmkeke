@@ -513,7 +513,8 @@ export default defineSchema({
     // Paystack's reason the last create or update failed
     subaccountError: v.optional(v.string()),
     // What the farm owes Farmkeke for refunds Farmkeke paid for its orders,
-    // taken from its share of its next orders. Negative: Farmkeke owes the
+    // taken off its next payout (held payments; before 12 Dec 2026, from its
+    // next orders' Paystack split). Negative: Farmkeke owes the
     // farm (a recovery that overshot), added to its next share.
     owedKobo: v.optional(v.number()),
     // Lifetime money totals from the farm's "done" ledger entries (audit
@@ -791,8 +792,19 @@ export default defineSchema({
     deliveredAt: v.optional(v.number()),
     // A-61: still unconfirmed a day after delivery; staff follow up
     unconfirmedFlaggedAt: v.optional(v.number()),
+    // Held payments (12 Dec 2026, replacing the Paystack split): who confirmed
+    // the order arrived in good condition, after which staff can pay the farm.
+    // "pickup_code": the farm scanned the shopper's code at collection.
     confirmedAt: v.optional(v.number()),
+    confirmedVia: v.optional(v.union(v.literal("shopper"), v.literal("staff"), v.literal("pickup_code"))),
+    confirmedById: v.optional(v.id("users")),
+    confirmNote: v.optional(v.string()),
     releasedAt: v.optional(v.number()),
+    // Held payments: set when the shopper paid and Farmkeke holds the farm's
+    // share (farmShareKobo) until staff release it in a payout (payoutId).
+    // Orders paid under the Paystack split (17 Nov to 12 Dec 2026) have neither.
+    heldAt: v.optional(v.number()),
+    payoutId: v.optional(v.id("payouts")),
     // Paystack split (17 Nov 2026): set when the order is paid. The farm's
     // share as Paystack sent it, Farmkeke's commission, and how much of the
     // farm's debt (owedKobo) came out of this order's share (negative: credit).
@@ -824,6 +836,8 @@ export default defineSchema({
     .index("by_status_and_deliveredAt", ["status", "deliveredAt"])
     .index("by_status_and_collectBy", ["status", "collectBy"])
     .index("by_escrow", ["escrow"])
+    // Held payments: a farm's orders still waiting to be paid out
+    .index("by_farmId_and_escrow", ["farmId", "escrow"])
     .index("by_status", ["status"])
     .index("by_riderId", ["riderId"])
     // W-23 slot capacity: delivery orders per day and area
@@ -894,6 +908,8 @@ export default defineSchema({
       v.literal("farm_debt"),
       // Debt taken from (or credit added to) the farm's share of a payment
       v.literal("debt_recovered"),
+      // Held payments: Paystack's transfer fee, taken from the farm's payout
+      v.literal("transfer_fee"),
     ),
     amountKobo: v.number(),
     status: v.union(v.literal("pending"), v.literal("done"), v.literal("failed")),
@@ -1076,6 +1092,13 @@ export default defineSchema({
     sendStartedAt: v.optional(v.number()),
     sentAt: v.optional(v.number()),
     attempts: v.number(),
+    // Held payments (12 Dec 2026): released by staff. The orders' shares
+    // (gross), minus any refund debt the farm owed (negative: a credit added),
+    // minus Paystack's transfer fee, is amountKobo, what the farm receives.
+    grossKobo: v.optional(v.number()),
+    debtKobo: v.optional(v.number()),
+    feeKobo: v.optional(v.number()),
+    releasedBy: v.optional(v.id("users")),
   })
     .index("by_farmId", ["farmId"])
     .index("by_status", ["status"])

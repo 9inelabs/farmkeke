@@ -78,6 +78,7 @@ export declare const dashboard: import("convex/server").RegisteredQuery<"public"
         paid: boolean;
     }[];
     paid30dKobo: number;
+    expectedKobo: number;
     owedKobo: number;
     commissionBps: number;
 } | null>>;
@@ -97,6 +98,13 @@ export declare const get: import("convex/server").RegisteredQuery<"public", {
         netKobo: number;
         final: boolean;
     };
+    payout: {
+        stage: "paid" | "sending" | "ready" | "problem" | "awaiting_delivery" | "awaiting_confirmation" | "on_hold" | "nothing_due" | "payout_failed";
+        shareKobo: number;
+        confirmedAt: number | null;
+        paidAt: number | null;
+        reference: string | null;
+    } | null;
     next: "accept" | "waiting_for_payment" | "confirm_collection" | "rider_collecting" | null;
     paymentPending: boolean;
     _id: import("convex/values").GenericId<"orders">;

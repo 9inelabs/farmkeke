@@ -1,14 +1,15 @@
-// F-60 Earnings. Since the Paystack split, Paystack sends the farm's share
-// straight to its bank the moment a shopper pays: nothing is held and there
-// are no payouts to wait for. This shows what's been paid, any refunds the
-// farm owes back (taken from its next orders), whether Paystack has the bank
-// account, and recent activity.
+// F-60 Earnings. Held payments (12 Dec 2026): Farmkeke holds the farm's share
+// of each paid order until it's confirmed (by the shopper, the pickup code, or
+// Farmkeke staff by phone), then pays the farm's confirmed orders to its bank
+// in one transfer. This shows what the farm can expect (a reference, not a
+// wallet), what's been paid, recent payouts, refunds it owes (taken off its
+// next payout), and recent activity.
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Bank, Clock, Danger, Receipt, Undo } from "@/components/icons";
+import { Bank, CashIn, Clock, Receipt, Undo } from "@/components/icons";
 import { Stagger } from "@/components/motion/reveal";
 import { Notice, Skeleton, Text } from "@/components/ui";
 import { dayMonth } from "@/features/orders/format";
@@ -32,31 +33,57 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
               <Skeleton height={200} radius={radii.lg + 10} />
             ) : (
               <Hero
-                label="Paid to you"
-                value={formatNaira(s?.earnedKobo ?? 0)}
-                sub={s?.lastPaid ? `Last payment ${formatNaira(s.lastPaid.amountKobo)} · ${dayMonth(s.lastPaid.at)}` : "Paid to your bank when shoppers pay"}
+                label="Expected from Farmkeke"
+                value={formatNaira(s?.expected.totalKobo ?? 0)}
+                sub={
+                  s && s.expected.orders > 0
+                    ? `For ${s.expected.orders} paid ${s.expected.orders === 1 ? "order" : "orders"}. Paid to your bank once each is confirmed`
+                    : "Shoppers' payments for your orders show here until Farmkeke pays you"
+                }
                 stats={[
-                  { label: "Orders paid", value: String(s?.paidOrders ?? 0) },
-                  { label: "Farmkeke fee", value: formatNaira(s?.commissionKobo ?? 0) },
-                  s && s.creditKobo > 0 ? { label: "Credit", value: formatNaira(s.creditKobo) } : { label: "You owe", value: formatNaira(s?.owedKobo ?? 0) },
+                  { label: "Ready to pay", value: formatNaira(s?.expected.readyKobo ?? 0) },
+                  { label: "Waiting", value: formatNaira((s?.expected.waitingKobo ?? 0) + (s?.expected.problemKobo ?? 0)) },
+                  { label: "Paid to you", value: formatNaira(s?.earnedKobo ?? 0) },
                 ]}
               />
             )}
 
-            {s?.paystack === "problem" ? (
-              <Card onPress={() => router.push("/farm/payout-account")} style={styles.problem}>
-                <View style={styles.row}>
-                  <Danger size={20} color={colors.error} variant="solid" />
-                  <View style={styles.flex}>
-                    <Text variant="label">Paystack can't pay you yet</Text>
-                    <Text variant="small">It didn't accept your bank account. Check it, or contact Farmkeke support. Shoppers can't pay for your orders until it's fixed.</Text>
-                  </View>
-                </View>
-              </Card>
-            ) : s?.paystack === "setting_up" ? (
-              <Notice tone="pending" icon={Clock}>
-                We're setting up your bank account with Paystack. Shoppers can pay for your orders once it's done, usually within the hour.
+            {s ? (
+              <Notice tone="brand" icon={Clock}>
+                {
+                  "This is what Farmkeke holds for your orders, not a balance to withdraw. Each order is ready once the shopper confirms it arrived well (or scans their code at your farm). Farmkeke then sends your ready orders to your bank together."
+                }
               </Notice>
+            ) : null}
+
+            {s && s.expected.problemKobo > 0 ? (
+              <Notice tone="pending">{`${formatNaira(s.expected.problemKobo)} waits while a shopper's problem is looked into.`}</Notice>
+            ) : null}
+
+            {s && s.payouts.length > 0 ? (
+              <Section title="Payouts">
+                <Card style={styles.flush}>
+                  {s.payouts.map((p, i) => (
+                    <View key={p._id} style={[styles.payout, i < s.payouts.length - 1 && styles.divider]}>
+                      <View style={styles.payoutIcon}>
+                        <CashIn size={18} color={colors.forest} />
+                      </View>
+                      <View style={styles.flex}>
+                        <Text variant="label" numberOfLines={1}>
+                          {p.status === "sent" ? "Paid to your bank" : p.status === "failed" ? "Payout failed" : "On its way to your bank"}
+                        </Text>
+                        <Text variant="small" numberOfLines={2}>
+                          {`${p.orders} ${p.orders === 1 ? "order" : "orders"} · ${dayMonth(p.sentAt ?? p.createdAt)}${p.feeKobo > 0 ? ` · ${formatNaira(p.feeKobo)} transfer fee` : ""}${p.debtKobo > 0 ? ` · ${formatNaira(p.debtKobo)} for refunds` : ""}`}
+                        </Text>
+                        {p.status === "failed" ? <Text variant="small" color={colors.error}>Check your bank account. Farmkeke will send it again.</Text> : null}
+                      </View>
+                      <Text variant="label" color={p.status === "failed" ? colors.error : colors.success}>
+                        {formatNaira(p.amountKobo)}
+                      </Text>
+                    </View>
+                  ))}
+                </Card>
+              </Section>
             ) : null}
 
             {s && s.owedKobo > 0 ? (
@@ -66,13 +93,13 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
                   <View style={styles.flex}>
                     <Text variant="label">You owe {formatNaira(s.owedKobo)} for refunds</Text>
                     <Text variant="small">
-                      Farmkeke refunded shoppers for problems with your orders. It comes off your next orders before the rest is sent to you. Nothing else to do.
+                      Farmkeke refunded shoppers for problems with orders you'd already been paid for. It comes off your next payout. Nothing else to do.
                     </Text>
                   </View>
                 </View>
               </Card>
             ) : s && s.creditKobo > 0 ? (
-              <Notice tone="brand">{`Farmkeke owes you ${formatNaira(s.creditKobo)}. It's added to your next order's payment.`}</Notice>
+              <Notice tone="brand">{`Farmkeke owes you ${formatNaira(s.creditKobo)}. It's added to your next payout.`}</Notice>
             ) : null}
 
             {s ? (
@@ -86,7 +113,7 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
               {recent === undefined ? (
                 <Skeleton height={180} radius={radii.lg + 4} />
               ) : recent.length === 0 ? (
-                <EmptyCard icon={Receipt} title="No payments yet" note="When a shopper pays for one of your orders, your share shows here." />
+                <EmptyCard icon={Receipt} title="No payments yet" note="When Farmkeke pays you for your confirmed orders, it shows here." />
               ) : (
                 <Card style={styles.flush}>
                   {recent.map((t, i) => (
@@ -98,7 +125,7 @@ export function EarningsView({ summary: s, recent }: EarningsProps) {
 
             {s ? (
               <Text variant="small" align="center">
-                Farmkeke's fee is {s.commissionBps / 100}% of products. Delivery isn't counted. Paystack's own fee is shared between you and Farmkeke in proportion to each share. Your bank usually gets the money the next working day.
+                Farmkeke's fee is {s.commissionBps / 100}% of products. Delivery isn't counted. Each payout to your bank has Paystack's transfer fee taken off (₦10 to ₦50). Your bank usually gets it within minutes.
               </Text>
             ) : null}
           </Stagger>
@@ -114,7 +141,9 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxxl },
   content: { paddingHorizontal: spacing.screen, paddingTop: spacing.sm, gap: spacing.xl },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  problem: { borderWidth: 1, borderColor: colors.errorSoft },
+  payout: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
+  payoutIcon: { width: 38, height: 38, borderRadius: radii.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.tint },
+  divider: { borderBottomWidth: 1, borderBottomColor: colors.surfaceSoft },
   owed: { borderWidth: 1, borderColor: colors.pendingSoft },
   flush: { padding: 0, gap: 0, overflow: "hidden" },
 });

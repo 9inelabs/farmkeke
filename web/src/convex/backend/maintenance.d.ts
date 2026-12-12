@@ -1,6 +1,6 @@
 /** Deletes every document in one clearable table, in batches. Returns how many were deleted. */
 export declare const clearTable: import("convex/server").RegisteredMutation<"internal", {
-    table: "orders" | "checkouts" | "orderEvents" | "refunds" | "payouts" | "ledgerEntries" | "paymentAttempts" | "unmatchedPaymentEvents" | "payoutItems" | "notifications";
+    table: "orders" | "checkouts" | "payouts" | "orderEvents" | "refunds" | "ledgerEntries" | "paymentAttempts" | "unmatchedPaymentEvents" | "payoutItems" | "notifications";
 }, Promise<{
     deleted: number;
     more: boolean;

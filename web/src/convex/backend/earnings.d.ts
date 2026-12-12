@@ -1,5 +1,31 @@
 export declare const summary: import("convex/server").RegisteredQuery<"public", {}, Promise<{
-    /** Everything Paystack has sent the farm */
+    /**
+     * Held payments: what Farmkeke holds for the farm and will pay once each
+     * order is confirmed. A reference, not a balance the farm can withdraw.
+     * ready: confirmed, waiting for Farmkeke to send; waiting: not delivered
+     * or not confirmed yet; problem: a problem was reported.
+     */
+    expected: {
+        totalKobo: number;
+        readyKobo: number;
+        waitingKobo: number;
+        problemKobo: number;
+        orders: number;
+    };
+    /** The farm's latest payouts */
+    payouts: {
+        _id: import("convex/values").GenericId<"payouts">;
+        orders: number;
+        reference: string;
+        status: "failed" | "pending" | "sent";
+        amountKobo: number;
+        grossKobo: number;
+        feeKobo: number;
+        debtKobo: number;
+        createdAt: number;
+        sentAt: number | null;
+    }[];
+    /** Everything paid to the farm (payouts, and Paystack split payments before 12 Dec 2026) */
     earnedKobo: number;
     paidOrders: number;
     lastPaid: {
@@ -8,13 +34,13 @@ export declare const summary: import("convex/server").RegisteredQuery<"public", 
     } | null;
     commissionKobo: number;
     commissionBps: number;
-    /** Refunds Farmkeke paid that the farm still owes, taken from its next orders */
+    /** Refunds Farmkeke paid that the farm still owes, taken from its next payout */
     owedKobo: number;
-    /** Money Farmkeke owes the farm, added to its next order */
+    /** Money Farmkeke owes the farm, added to its next payout */
     creditKobo: number;
     /** Taken from the farm's shares so far to pay refunds back (negative: credits paid) */
     recoveredKobo: number;
-    paystack: "test" | "problem" | "ready" | "setting_up";
+    paystack: "test" | "ready" | "problem" | "setting_up";
     payoutAccount: {
         bankName: string;
         accountLast4: string;
@@ -35,7 +61,7 @@ export declare const transactions: import("convex/server").RegisteredQuery<"publ
     page: {
         _id: import("convex/values").GenericId<"ledgerEntries">;
         at: number;
-        kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered";
+        kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered" | "transfer_fee";
         amountKobo: number;
         direction: "in" | "fee" | "owed" | "recovered";
         status: "failed" | "pending" | "done";

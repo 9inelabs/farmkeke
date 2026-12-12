@@ -995,7 +995,12 @@ declare const _default: import("convex/server").SchemaDefinition<{
         deliveredAt?: number | undefined;
         unconfirmedFlaggedAt?: number | undefined;
         confirmedAt?: number | undefined;
+        confirmedVia?: "staff" | "shopper" | "pickup_code" | undefined;
+        confirmedById?: import("convex/values").GenericId<"users"> | undefined;
+        confirmNote?: string | undefined;
         releasedAt?: number | undefined;
+        heldAt?: number | undefined;
+        payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
         farmShareKobo?: number | undefined;
         endedAt?: number | undefined;
         declineReason?: "other" | "out_of_stock" | "cannot_deliver_in_time" | undefined;
@@ -1130,7 +1135,12 @@ declare const _default: import("convex/server").SchemaDefinition<{
         deliveredAt: import("convex/values").VFloat64<number | undefined, "optional">;
         unconfirmedFlaggedAt: import("convex/values").VFloat64<number | undefined, "optional">;
         confirmedAt: import("convex/values").VFloat64<number | undefined, "optional">;
+        confirmedVia: import("convex/values").VUnion<"staff" | "shopper" | "pickup_code" | undefined, [import("convex/values").VLiteral<"shopper", "required">, import("convex/values").VLiteral<"staff", "required">, import("convex/values").VLiteral<"pickup_code", "required">], "optional", never>;
+        confirmedById: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
+        confirmNote: import("convex/values").VString<string | undefined, "optional">;
         releasedAt: import("convex/values").VFloat64<number | undefined, "optional">;
+        heldAt: import("convex/values").VFloat64<number | undefined, "optional">;
+        payoutId: import("convex/values").VId<import("convex/values").GenericId<"payouts"> | undefined, "optional">;
         farmShareKobo: import("convex/values").VFloat64<number | undefined, "optional">;
         commissionKobo: import("convex/values").VFloat64<number | undefined, "optional">;
         recoveredKobo: import("convex/values").VFloat64<number | undefined, "optional">;
@@ -1145,7 +1155,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         deliveryPricedAt: import("convex/values").VFloat64<number | undefined, "optional">;
         deliveryPricedBy: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
         claimedFrom: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
-    }, "required", "number" | "deliveryFeeKobo" | "address" | "userId" | "status" | "commissionKobo" | "recoveredKobo" | "farmId" | "fulfilment" | "contact" | "pickupPointId" | "window" | "itemsTotalKobo" | "totalKobo" | "paidAt" | "address.street" | "address.landmark" | "address.serviceAreaId" | "address.areaName" | "address.lga" | "address.state" | "address.latitude" | "address.longitude" | "address.note" | "contact.phone" | "contact.name" | "contact.email" | "window.day" | "window.from" | "window.to" | "escrow" | "checkoutId" | "escrowHold" | "holdReason" | "items" | "pickupCode" | "respondBy" | "respondReminderAt" | "expiryJobId" | "acceptedAt" | "preparingAt" | "packedAt" | "readyAt" | "handedOverAt" | "arrivedAt" | "collectBy" | "pickupOverdueAt" | "deliveredAt" | "unconfirmedFlaggedAt" | "confirmedAt" | "releasedAt" | "farmShareKobo" | "endedAt" | "declineReason" | "declineNote" | "cancelReason" | "riderId" | "riderCollectAt" | "disputeId" | "reviewedAt" | "deliveryPricedAt" | "deliveryPricedBy" | "claimedFrom">, {
+    }, "required", "number" | "deliveryFeeKobo" | "address" | "userId" | "status" | "commissionKobo" | "recoveredKobo" | "farmId" | "fulfilment" | "contact" | "pickupPointId" | "window" | "itemsTotalKobo" | "totalKobo" | "paidAt" | "address.street" | "address.landmark" | "address.serviceAreaId" | "address.areaName" | "address.lga" | "address.state" | "address.latitude" | "address.longitude" | "address.note" | "contact.phone" | "contact.name" | "contact.email" | "window.day" | "window.from" | "window.to" | "escrow" | "checkoutId" | "escrowHold" | "holdReason" | "items" | "pickupCode" | "respondBy" | "respondReminderAt" | "expiryJobId" | "acceptedAt" | "preparingAt" | "packedAt" | "readyAt" | "handedOverAt" | "arrivedAt" | "collectBy" | "pickupOverdueAt" | "deliveredAt" | "unconfirmedFlaggedAt" | "confirmedAt" | "confirmedVia" | "confirmedById" | "confirmNote" | "releasedAt" | "heldAt" | "payoutId" | "farmShareKobo" | "endedAt" | "declineReason" | "declineNote" | "cancelReason" | "riderId" | "riderCollectAt" | "disputeId" | "reviewedAt" | "deliveryPricedAt" | "deliveryPricedBy" | "claimedFrom">, {
         by_checkoutId: ["checkoutId", "_creationTime"];
         by_userId: ["userId", "_creationTime"];
         by_farmId_and_status: ["farmId", "status", "_creationTime"];
@@ -1154,6 +1164,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         by_status_and_deliveredAt: ["status", "deliveredAt", "_creationTime"];
         by_status_and_collectBy: ["status", "collectBy", "_creationTime"];
         by_escrow: ["escrow", "_creationTime"];
+        by_farmId_and_escrow: ["farmId", "escrow", "_creationTime"];
         by_status: ["status", "_creationTime"];
         by_riderId: ["riderId", "_creationTime"];
         by_window_day_and_address_serviceAreaId: ["window.day", "address.serviceAreaId", "_creationTime"];
@@ -1240,10 +1251,10 @@ declare const _default: import("convex/server").SchemaDefinition<{
         note?: string | undefined;
         actorId?: import("convex/values").GenericId<"users"> | undefined;
         simulated?: boolean | undefined;
-        refundId?: import("convex/values").GenericId<"refunds"> | undefined;
         payoutId?: import("convex/values").GenericId<"payouts"> | undefined;
+        refundId?: import("convex/values").GenericId<"refunds"> | undefined;
         status: "failed" | "pending" | "done";
-        kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered";
+        kind: "payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered" | "transfer_fee";
         farmId: import("convex/values").GenericId<"farms">;
         checkoutId: import("convex/values").GenericId<"checkouts">;
         orderId: import("convex/values").GenericId<"orders">;
@@ -1252,7 +1263,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         orderId: import("convex/values").VId<import("convex/values").GenericId<"orders">, "required">;
         checkoutId: import("convex/values").VId<import("convex/values").GenericId<"checkouts">, "required">;
         farmId: import("convex/values").VId<import("convex/values").GenericId<"farms">, "required">;
-        kind: import("convex/values").VUnion<"payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered", [import("convex/values").VLiteral<"hold", "required">, import("convex/values").VLiteral<"release", "required">, import("convex/values").VLiteral<"commission", "required">, import("convex/values").VLiteral<"delivery_fee", "required">, import("convex/values").VLiteral<"refund", "required">, import("convex/values").VLiteral<"payout", "required">, import("convex/values").VLiteral<"farm_share", "required">, import("convex/values").VLiteral<"farm_debt", "required">, import("convex/values").VLiteral<"debt_recovered", "required">], "required", never>;
+        kind: import("convex/values").VUnion<"payout" | "hold" | "release" | "commission" | "delivery_fee" | "refund" | "farm_share" | "farm_debt" | "debt_recovered" | "transfer_fee", [import("convex/values").VLiteral<"hold", "required">, import("convex/values").VLiteral<"release", "required">, import("convex/values").VLiteral<"commission", "required">, import("convex/values").VLiteral<"delivery_fee", "required">, import("convex/values").VLiteral<"refund", "required">, import("convex/values").VLiteral<"payout", "required">, import("convex/values").VLiteral<"farm_share", "required">, import("convex/values").VLiteral<"farm_debt", "required">, import("convex/values").VLiteral<"debt_recovered", "required">, import("convex/values").VLiteral<"transfer_fee", "required">], "required", never>;
         amountKobo: import("convex/values").VFloat64<number, "required">;
         status: import("convex/values").VUnion<"failed" | "pending" | "done", [import("convex/values").VLiteral<"pending", "required">, import("convex/values").VLiteral<"done", "required">, import("convex/values").VLiteral<"failed", "required">], "required", never>;
         note: import("convex/values").VString<string | undefined, "optional">;
@@ -1260,7 +1271,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         payoutId: import("convex/values").VId<import("convex/values").GenericId<"payouts"> | undefined, "optional">;
         simulated: import("convex/values").VBoolean<boolean | undefined, "optional">;
         actorId: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
-    }, "required", "note" | "status" | "kind" | "farmId" | "actorId" | "simulated" | "checkoutId" | "orderId" | "amountKobo" | "refundId" | "payoutId">, {
+    }, "required", "note" | "status" | "kind" | "farmId" | "actorId" | "simulated" | "checkoutId" | "payoutId" | "orderId" | "amountKobo" | "refundId">, {
         by_orderId: ["orderId", "_creationTime"];
         by_farmId: ["farmId", "_creationTime"];
         by_refundId: ["refundId", "_creationTime"];
@@ -1500,6 +1511,10 @@ declare const _default: import("convex/server").SchemaDefinition<{
         sentAt?: number | undefined;
         transferCode?: string | undefined;
         recipientCode?: string | undefined;
+        grossKobo?: number | undefined;
+        debtKobo?: number | undefined;
+        feeKobo?: number | undefined;
+        releasedBy?: import("convex/values").GenericId<"users"> | undefined;
         status: "failed" | "pending" | "sent";
         reference: string;
         bankName: string;
@@ -1523,7 +1538,11 @@ declare const _default: import("convex/server").SchemaDefinition<{
         sendStartedAt: import("convex/values").VFloat64<number | undefined, "optional">;
         sentAt: import("convex/values").VFloat64<number | undefined, "optional">;
         attempts: import("convex/values").VFloat64<number, "required">;
-    }, "required", "sending" | "status" | "reference" | "bankName" | "attempts" | "farmId" | "amountKobo" | "provider" | "failureReason" | "sendStartedAt" | "sentAt" | "transferCode" | "recipientCode" | "accountLast4">, {
+        grossKobo: import("convex/values").VFloat64<number | undefined, "optional">;
+        debtKobo: import("convex/values").VFloat64<number | undefined, "optional">;
+        feeKobo: import("convex/values").VFloat64<number | undefined, "optional">;
+        releasedBy: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
+    }, "required", "sending" | "status" | "reference" | "bankName" | "attempts" | "farmId" | "amountKobo" | "provider" | "failureReason" | "sendStartedAt" | "sentAt" | "transferCode" | "recipientCode" | "accountLast4" | "grossKobo" | "debtKobo" | "feeKobo" | "releasedBy">, {
         by_farmId: ["farmId", "_creationTime"];
         by_status: ["status", "_creationTime"];
         by_reference: ["reference", "_creationTime"];
@@ -1532,9 +1551,9 @@ declare const _default: import("convex/server").SchemaDefinition<{
         commissionKobo: number;
         farmId: import("convex/values").GenericId<"farms">;
         itemsTotalKobo: number;
+        payoutId: import("convex/values").GenericId<"payouts">;
         orderId: import("convex/values").GenericId<"orders">;
         amountKobo: number;
-        payoutId: import("convex/values").GenericId<"payouts">;
     }, {
         payoutId: import("convex/values").VId<import("convex/values").GenericId<"payouts">, "required">;
         orderId: import("convex/values").VId<import("convex/values").GenericId<"orders">, "required">;
@@ -1542,7 +1561,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
         itemsTotalKobo: import("convex/values").VFloat64<number, "required">;
         commissionKobo: import("convex/values").VFloat64<number, "required">;
         amountKobo: import("convex/values").VFloat64<number, "required">;
-    }, "required", "commissionKobo" | "farmId" | "itemsTotalKobo" | "orderId" | "amountKobo" | "payoutId">, {
+    }, "required", "commissionKobo" | "farmId" | "itemsTotalKobo" | "payoutId" | "orderId" | "amountKobo">, {
         by_payoutId: ["payoutId", "_creationTime"];
         by_orderId: ["orderId", "_creationTime"];
     }, {}, {}>;

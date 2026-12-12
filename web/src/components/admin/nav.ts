@@ -13,6 +13,7 @@ import {
   Megaphone,
   ArrowLeftRight,
   Banknote,
+  HandCoins,
   Bike,
   RotateCcw,
   Scale,
@@ -45,7 +46,7 @@ export type Badge =
   | "disputes"
   | "support"
   | "moneyProblems"
-  | "farmsNotPayable"
+  | "payoutsToSend"
   | "deliveryToPrice";
 export type NavItem = { href: string; label: string; icon: LucideIcon; any?: string[]; badge?: Badge };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -97,8 +98,9 @@ export const NAV: NavGroup[] = [
     label: "Money",
     items: [
       { href: adminRoutes.money, label: "Money overview", icon: Wallet, any: ["money.view"] },
+      { href: adminRoutes.payouts, label: "Payouts to farms", icon: HandCoins, any: ["money.view"], badge: "payoutsToSend" },
       { href: adminRoutes.payments, label: "Payments", icon: ArrowLeftRight, any: ["money.view"] },
-      { href: adminRoutes.moneyFarms, label: "Farm accounts", icon: Banknote, any: ["money.view"], badge: "farmsNotPayable" },
+      { href: adminRoutes.moneyFarms, label: "Farm debts", icon: Banknote, any: ["money.view"] },
       { href: adminRoutes.refunds, label: "Refunds", icon: RotateCcw, any: ["money.view"] },
       { href: adminRoutes.reconciliation, label: "Reconciliation", icon: Scale, any: ["money.view"], badge: "moneyProblems" },
     ],

@@ -1,22 +1,26 @@
-// Farmer earnings (F-60, F-61). Since the Paystack split (17 Nov 2026) the
-// farm is paid the moment the shopper pays: Paystack sends the farm's share
-// (products minus Farmkeke's fee, minus anything owed for refunds) straight to
-// its bank. Nothing is held and there are no payouts. Refunds Farmkeke paid on
-// the farm's behalf are owed back and taken from its next orders.
+// Farmer earnings (F-60, F-61). Held payments (since 12 Dec 2026, see
+// lib/payouts.ts): Farmkeke holds the farm's share of each paid order (products
+// minus Farmkeke's fee) until the shopper confirms it arrived in good
+// condition, then staff pay it to the farm's bank. The farm sees what it can
+// expect, as a reference (not a wallet), and its payouts. Paystack's transfer
+// fee and any refund the farm owes come off a payout. (From 17 Nov to 12 Dec
+// 2026 Paystack split each payment and sent the share at once.)
 import { paginationOptsValidator } from "convex/server";
 import type { Doc } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import { getViewer } from "./lib/auth";
 import { applyEntry, EMPTY_TOTALS } from "./lib/ledgerTotals";
+import { payoutState } from "./lib/payouts";
 import { paymentsLive } from "./lib/paystack";
 import { getRules } from "./lib/settings";
 
 // What the farm sees: its shares, Farmkeke's fee, and its refund debts
-const FARM_KINDS: Doc<"ledgerEntries">["kind"][] = ["farm_share", "commission", "farm_debt", "debt_recovered"];
+const FARM_KINDS: Doc<"ledgerEntries">["kind"][] = ["farm_share", "commission", "farm_debt", "debt_recovered", "transfer_fee"];
 
 const DIRECTION = {
   farm_share: "in",
   commission: "fee",
+  transfer_fee: "fee",
   farm_debt: "owed",
   debt_recovered: "recovered",
 } as const;
@@ -55,28 +59,67 @@ export const summary = query({
         ? { amountKobo: totals.lastPaidKobo, at: totals.lastPaidAt }
         : null;
 
+    // Held payments: what the farm can expect, by where each order stands
+    const held = await ctx.db
+      .query("orders")
+      .withIndex("by_farmId_and_escrow", (q) => q.eq("farmId", farm._id).eq("escrow", "held"))
+      .take(500);
+    const expected = { totalKobo: 0, readyKobo: 0, waitingKobo: 0, problemKobo: 0, orders: 0 };
+    for (const o of held) {
+      const state = payoutState(o);
+      const share = o.farmShareKobo ?? 0;
+      if (share <= 0 || state === null || state === "nothing_due" || state === "in_payout") continue;
+      expected.totalKobo += share;
+      expected.orders++;
+      if (state === "ready") expected.readyKobo += share;
+      else if (state === "problem" || state === "on_hold") expected.problemKobo += share;
+      else expected.waitingKobo += share;
+    }
+    const recentPayouts = await ctx.db
+      .query("payouts")
+      .withIndex("by_farmId", (q) => q.eq("farmId", farm._id))
+      .order("desc")
+      .take(5);
+    const payoutOrders = await Promise.all(
+      recentPayouts.map(async (p) => (await ctx.db.query("payoutItems").withIndex("by_payoutId", (q) => q.eq("payoutId", p._id)).take(200)).length),
+    );
+
     const owed = farm.owedKobo ?? 0;
     return {
-      /** Everything Paystack has sent the farm */
+      /**
+       * Held payments: what Farmkeke holds for the farm and will pay once each
+       * order is confirmed. A reference, not a balance the farm can withdraw.
+       * ready: confirmed, waiting for Farmkeke to send; waiting: not delivered
+       * or not confirmed yet; problem: a problem was reported.
+       */
+      expected,
+      /** The farm's latest payouts */
+      payouts: recentPayouts.map((p, i) => ({
+        _id: p._id,
+        orders: payoutOrders[i] ?? 0,
+        reference: p.reference,
+        status: p.status,
+        amountKobo: p.amountKobo,
+        grossKobo: p.grossKobo ?? p.amountKobo,
+        feeKobo: p.feeKobo ?? 0,
+        debtKobo: p.debtKobo ?? 0,
+        createdAt: p._creationTime,
+        sentAt: p.sentAt ?? null,
+      })),
+      /** Everything paid to the farm (payouts, and Paystack split payments before 12 Dec 2026) */
       earnedKobo,
       paidOrders,
       lastPaid,
       commissionKobo,
       commissionBps: rules.commissionBps,
-      /** Refunds Farmkeke paid that the farm still owes, taken from its next orders */
+      /** Refunds Farmkeke paid that the farm still owes, taken from its next payout */
       owedKobo: Math.max(owed, 0),
-      /** Money Farmkeke owes the farm, added to its next order */
+      /** Money Farmkeke owes the farm, added to its next payout */
       creditKobo: Math.max(-owed, 0),
       /** Taken from the farm's shares so far to pay refunds back (negative: credits paid) */
       recoveredKobo,
-      // Paystack has to know the farm's bank account before shoppers can pay it
-      paystack: !paymentsLive()
-        ? ("test" as const)
-        : farm.subaccountError !== undefined
-          ? ("problem" as const)
-          : farm.paystackSubaccountCode !== undefined
-            ? ("ready" as const)
-            : ("setting_up" as const),
+      // Held payments: Farmkeke pays the farm by transfer, so there's nothing to set up at Paystack
+      paystack: (paymentsLive() ? "ready" : "test") as "test" | "ready" | "problem" | "setting_up",
       payoutAccount: { bankName: farm.bankName, accountLast4: farm.accountNumber.slice(-4), accountName: farm.accountName },
     };
   },

@@ -1,10 +1,10 @@
 "use client";
 
-// A-60 Money overview. Farmkeke doesn't hold shoppers' money: Paystack splits
-// each payment at once, the farm's share to the farm's subaccount and the
-// rest (commission and delivery fee) to Farmkeke. This shows the last 30 days
-// of payments, where the money went, and what needs a person: refunds in
-// progress or failed, farms that owe money back, farms Paystack can't pay.
+// A-60 Money overview. Held payments (12 Dec 2026): every payment lands in
+// Farmkeke's Paystack balance. Each farm's share is held until the order is
+// confirmed, then staff pay the farm from Payouts. This shows the last 30
+// days of payments, what's held now, and what needs a person: farms to pay,
+// failed payouts, refunds in progress or failed, farms that owe for refunds.
 import { usePaginatedQuery, useQuery } from "convex/react";
 import Link from "next/link";
 import { adminRoutes } from "@/components/admin/routes";
@@ -22,11 +22,11 @@ export function MoneyView() {
     <>
       <PageHeader
         title="Money"
-        description="Paystack splits every payment when it's made: the farm's share goes straight to the farm, Farmkeke keeps its commission and the delivery fee. Nothing is held."
+        description="Every payment lands in Farmkeke's Paystack balance. Each farm's share is held until the shopper (or staff, by phone) confirms the order arrived in good condition, then staff pay the farm from Payouts. Farmkeke keeps its commission and the delivery fee."
       />
       {o && !o.live ? (
         <div className="mb-4">
-          <Notice tone="pend">Payments are in test mode: no Paystack secret key is set on the server, so no real money moves and no split is made.</Notice>
+          <Notice tone="pend">Payments are in test mode: no Paystack secret key is set on the server, so no real money moves and payouts to farms are simulated.</Notice>
         </div>
       ) : null}
       {o === undefined ? (
@@ -36,21 +36,21 @@ export function MoneyView() {
           <h2 className="mb-3 text-sm font-semibold text-muted">Last 30 days{o.capped ? " (first 2,000 payments)" : ""}</h2>
           <div className="mb-6 grid grid-cols-4 gap-4 m:grid-cols-2">
             <Tile label={`Paid by shoppers · ${o.payments} ${o.payments === 1 ? "payment" : "payments"}`} value={naira(o.collectedKobo)} href={adminRoutes.payments} />
-            <Tile label="Sent to farms" value={naira(o.farmSharesKobo)} />
+            <Tile label="Farms' shares" value={naira(o.farmSharesKobo)} />
             <Tile label="Farmkeke commission" value={naira(o.commissionKobo)} />
             <Tile label="Delivery fees" value={naira(o.deliveryKobo)} />
           </div>
-          <h2 className="mb-3 text-sm font-semibold text-muted">Needs a person</h2>
+          <h2 className="mb-3 text-sm font-semibold text-muted">Held for farms now</h2>
+          <div className="mb-6 grid grid-cols-4 gap-4 m:grid-cols-2">
+            <Tile label={`Held · ${o.heldOrders} ${o.heldOrders === 1 ? "order" : "orders"}`} value={naira(o.heldKobo)} href={adminRoutes.payouts} />
+            <Tile label="Farms ready to pay" value={String(o.readyFarms)} href={adminRoutes.payouts} tone={o.readyFarms > 0 ? "pend" : undefined} />
+            <Tile label="Failed payouts" value={String(o.payoutsFailed)} href={`${adminRoutes.payouts}?show=sent`} tone={o.payoutsFailed > 0 ? "err" : undefined} />
+          </div>
+          <h2 className="mb-3 text-sm font-semibold text-muted">Refunds</h2>
           <div className="mb-6 grid grid-cols-4 gap-4 m:grid-cols-2">
             <Tile label={`Refunds in progress · ${naira(o.refundsOpenKobo)}`} value={String(o.refundsOpen)} href={adminRoutes.refunds} />
             <Tile label="Failed refunds" value={String(o.refundsFailed)} href={adminRoutes.reconciliation} tone={o.refundsFailed > 0 ? "err" : undefined} />
             <Tile label={`Farms that owe for refunds · ${o.farmsOwing}`} value={naira(o.owedKobo)} href={adminRoutes.moneyFarms} />
-            <Tile
-              label={o.farmsWithProblem > 0 ? `Farms Paystack can't pay · ${o.farmsWithProblem} with a problem` : "Farms Paystack can't pay yet"}
-              value={String(o.farmsNotReady)}
-              href={`${adminRoutes.moneyFarms}?show=paystack`}
-              tone={o.farmsWithProblem > 0 ? "err" : undefined}
-            />
           </div>
         </>
       )}
@@ -69,10 +69,10 @@ export function MoneyView() {
   );
 }
 
-function Tile({ label, value, href, tone }: { label: string; value: string; href?: string; tone?: "err" }) {
+function Tile({ label, value, href, tone }: { label: string; value: string; href?: string; tone?: "err" | "pend" }) {
   const body = (
     <>
-      <span className={`font-display text-[24px] leading-8 font-extrabold ${tone === "err" ? "text-err" : "text-ink"}`}>{value}</span>
+      <span className={`font-display text-[24px] leading-8 font-extrabold ${tone === "err" ? "text-err" : tone === "pend" ? "text-forest" : "text-ink"}`}>{value}</span>
       <span className="text-sm font-medium text-muted">{label}</span>
     </>
   );

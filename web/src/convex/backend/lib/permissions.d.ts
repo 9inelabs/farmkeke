@@ -142,12 +142,17 @@ export declare const PERMISSIONS: readonly [{
     readonly key: "money.view";
     readonly group: "Money";
     readonly label: "See money";
-    readonly description: "Payments and how they were split, refunds, farm debts and reconciliation.";
+    readonly description: "Payments, money held for farms, payouts, refunds, farm debts and reconciliation.";
 }, {
     readonly key: "money.manage";
     readonly group: "Money";
     readonly label: "Move money";
     readonly description: "Retry refunds, forgive farm debts, retry Paystack set-up, fix mismatches.";
+}, {
+    readonly key: "payouts.release";
+    readonly group: "Money";
+    readonly label: "Pay farms";
+    readonly description: "Confirm deliveries by phone and release held money to farms' bank accounts.";
 }, {
     readonly key: "commission.manage";
     readonly group: "Money";

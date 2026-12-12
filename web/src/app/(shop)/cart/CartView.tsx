@@ -208,8 +208,8 @@ export function CartView() {
               <div className="mt-[18px] flex gap-2.5 rounded-xl bg-[#F4F7EE] p-3.5">
                 <ShieldCheck aria-hidden className="size-5 flex-none text-forest" strokeWidth={1.75} />
                 <div className="sm text-[#2E3A28]">
-                  You don&apos;t pay yet. Each farm accepts first, then we send your bill. Something wrong when it arrives? Report it
-                  within a day.
+                  You don&apos;t pay yet. Each farm accepts first, then we send your bill. The farm is paid only once you
+                  confirm your order arrived well.
                 </div>
               </div>
               {status === "signed-in" ? null : (

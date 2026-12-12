@@ -145,6 +145,7 @@ function NextStep({ o, payToken }: { o: OrderDetail; payToken: string | null }) 
   const rider = o.rider ? shortName(o.rider.name).split(" ")[0] : null;
   const markArrived = useMutation(api.orders.consumer.markArrived);
   const markCollected = useMutation(api.orders.consumer.markCollected);
+  const confirmReceipt = useMutation(api.orders.consumer.confirmReceipt);
   const [busy, setBusy] = useState(false);
   const confirm = async (run: () => Promise<unknown>) => {
     setBusy(true);
@@ -158,11 +159,33 @@ function NextStep({ o, payToken }: { o: OrderDetail; payToken: string | null }) 
   let body: string;
   let action: ReactNode = null;
   const report = () => router.push({ pathname: "/order/[id]/problem", params: { id: o._id } });
-  // Problems are reported until the order closes, a day after delivery or collection
+  // Held payments: problems can be reported until Farmkeke pays the farm.
+  // Older orders: until the order closes, a day after delivery or collection.
   const until = o.reportBy ? dayTime(o.reportBy) : null;
-  const reportLine = until ? `Something wrong? Report it by ${until}. After that, the order closes.` : "Something wrong? Report a problem.";
+  const reportLine = until
+    ? `Something wrong? Report it by ${until}. After that, the order closes.`
+    : o.escrow === "held"
+      ? "Something wrong? You can still report a problem until Farmkeke pays the farm."
+      : "Something wrong? Report a problem.";
 
-  if (o.status === "completed") {
+  if (o.canConfirmReceipt) {
+    // Held payments: the farm is paid once the shopper confirms
+    title = pickup ? "Did you get everything you ordered?" : "Did everything arrive in good condition?";
+    body = "Check every item. All good? Confirm it, and Farmkeke pays the farm. Something wrong? Report a problem instead.";
+    action = (
+      <View style={styles.stackedActions}>
+        <Button
+          label="Yes, I've received it"
+          size="large"
+          pill
+          fullWidth
+          loading={busy}
+          onPress={() => void confirm(() => confirmReceipt({ orderId: o._id as Id<"orders"> }))}
+        />
+        {o.canReport ? <Button label="Report a problem" variant="secondary" size="large" pill fullWidth onPress={report} /> : null}
+      </View>
+    );
+  } else if (o.status === "completed") {
     title = "All done";
     body = "Thanks for buying direct from the farm.";
     action = o.reviewed ? (
@@ -310,8 +333,8 @@ function Line({ label, value, bold = false }: { label: string; value: string; bo
 }
 
 function Payment({ o }: { o: OrderDetail }) {
-  // Paystack splits each payment at once: the farm's share goes to the farm,
-  // Farmkeke keeps its fee and the delivery fee. Refunds come from Farmkeke.
+  // Farmkeke holds the farm's share until the order is confirmed (before 12
+  // Dec 2026, Paystack split it at once). Refunds come from Farmkeke.
   const [title, sub] =
     o.escrow === "refunded"
       ? [`${formatNaira(o.totalKobo)} refunded to you`, "Back to how you paid"]
@@ -462,6 +485,7 @@ const styles = StyleSheet.create({
   next: { gap: spacing.xs },
   nextDark: { backgroundColor: colors.forest, borderRadius: radii.lg + 4, padding: spacing.lg },
   nextAction: { marginTop: spacing.md },
+  stackedActions: { gap: spacing.sm },
   code: { backgroundColor: colors.forest, borderRadius: radii.lg + 8, padding: spacing.lg, gap: spacing.md },
   codeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   digits: { flex: 1, flexDirection: "row", gap: spacing.sm },

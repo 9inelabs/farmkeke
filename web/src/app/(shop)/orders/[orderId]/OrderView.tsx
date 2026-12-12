@@ -4,9 +4,11 @@
 // pickup code) and W-51c (view only: opened with Find my order on another
 // device). Every order is paid by bill once the farm accepts (and, for
 // delivery, the delivery is priced), so an unpaid one shows where its bill
-// stands and, when it's ready, Pay. Paystack splits each payment at once;
-// the order closes a day after delivery or collection unless a problem is
-// reported.
+// stands and, when it's ready, Pay. Held payments (12 Dec 2026): Farmkeke
+// holds the farm's share until the shopper confirms the order arrived in good
+// condition ("I've received it"), then pays the farm. Problems can be
+// reported until the farm is paid. Orders paid before then close a day after
+// delivery or collection unless a problem is reported.
 import { ChevronLeft, Eye, Flag, LifeBuoy, MapPin, MessageCircle, Phone, Receipt, ShieldCheck } from "lucide-react";
 import { useMutation } from "convex/react";
 import Link from "next/link";
@@ -151,19 +153,23 @@ function steps(o: OrderDetail, now: number, riderCard: ReactNode): TimelineStep[
     ];
   }
 
-  // A day after delivery or collection the order closes, unless a problem is reported
+  // Held payments: the shopper confirms it arrived, then Farmkeke pays the farm.
+  // Older orders close a day after delivery or collection, unless a problem is reported.
+  const held = o.escrow === "held";
   const close: TimelineStep = {
     key: "close",
-    title: o.status === "disputed" ? "We're looking into your report" : r >= 6 ? "Closed" : "Order closes",
+    title: o.status === "disputed" ? "We're looking into your report" : o.canConfirmReceipt ? "Confirm it arrived" : r >= 6 ? "Closed" : held ? "Confirm it arrived" : "Order closes",
     detail:
       o.status === "disputed"
         ? "We'll let you know the outcome"
-        : r >= 6
-          ? at(o.endedAt)
-          : o.reportBy
-            ? `${dayTime(o.reportBy)}, unless you report a problem`
-            : "A day after it reaches you, unless you report a problem",
-    state: state(r >= 6, r === 5),
+        : o.canConfirmReceipt || (held && r < 6)
+          ? "Then Farmkeke pays the farm"
+          : r >= 6
+            ? at(o.endedAt)
+            : o.reportBy
+              ? `${dayTime(o.reportBy)}, unless you report a problem`
+              : "A day after it reaches you, unless you report a problem",
+    state: state(r >= 6 && !o.canConfirmReceipt, r === 5 || o.canConfirmReceipt === true),
   };
 
   const isPaid = o.paid === true;
@@ -474,8 +480,8 @@ function HelpLink({ href, icon, children }: { href: string; icon: ReactNode; chi
 }
 
 function PaymentLine({ order: o }: { order: OrderDetail }) {
-  // Paystack splits each payment at once: the farm's share goes to the farm,
-  // Farmkeke keeps its fee and the delivery fee. Refunds come from Farmkeke.
+  // Farmkeke holds the farm's share until the order is confirmed (before 12
+  // Dec 2026, Paystack split it at once). Refunds come from Farmkeke.
   const [title, sub] =
     o.escrow === "refunded"
       ? [`${naira(o.totalKobo)} refunded to you`, "Back to how you paid"]
@@ -505,6 +511,7 @@ function NextStep({ order: o }: { order: OrderDetail }) {
   const rider = o.rider ? shortName(o.rider.name).split(" ")[0] : null;
   const markArrived = useMutation(api.orders.consumer.markArrived);
   const markCollected = useMutation(api.orders.consumer.markCollected);
+  const confirmReceipt = useMutation(api.orders.consumer.confirmReceipt);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // "It's arrived" / "Collected": the shopper confirms without waiting for staff or the farm
@@ -536,10 +543,13 @@ function NextStep({ order: o }: { order: OrderDetail }) {
       ) : null}
     </>
   );
-  // Problems are reported until the order closes, a day after delivery or collection
+  // Held payments: problems can be reported until Farmkeke pays the farm.
+  // Older orders: until the order closes, a day after delivery or collection.
   const reportLine = o.reportBy
     ? `Something wrong? Report it by ${dayTime(o.reportBy)}. After that, the order closes.`
-    : "Something wrong? Report a problem.";
+    : o.escrow === "held"
+      ? "Something wrong? You can still report a problem until Farmkeke pays the farm."
+      : "Something wrong? Report a problem.";
   const reportButton = o.canReport ? (
     <ButtonLink href={routes.reportProblem(o._id)} variant={pickup ? "ghost" : "lime"} fullWidth className="mt-4 min-h-[52px] rounded-[14px]">
       Report a problem
@@ -550,7 +560,26 @@ function NextStep({ order: o }: { order: OrderDetail }) {
   let body: string;
   let action: ReactNode;
 
-  if (o.status === "completed") {
+  if (o.canConfirmReceipt) {
+    // Held payments: the farm is paid once the shopper confirms
+    title = pickup ? "Did you get everything you ordered?" : "Did everything arrive in good condition?";
+    body = "Check every item. All good? Confirm it, and Farmkeke pays the farm. Something wrong? Report a problem instead.";
+    action = (
+      <>
+        {confirmButton(<>Yes, I&apos;ve received it</>, () => confirmReceipt({ orderId: o._id as Id<"orders"> }))}
+        {o.canReport ? (
+          <ButtonLink
+            href={routes.reportProblem(o._id)}
+            variant="ghost"
+            fullWidth
+            className="mt-2.5 min-h-[52px] rounded-[14px]"
+          >
+            Report a problem
+          </ButtonLink>
+        ) : null}
+      </>
+    );
+  } else if (o.status === "completed") {
     title = "All done";
     body = "Thanks for buying direct from the farm.";
     action = o.reviewed ? null : (
@@ -829,7 +858,7 @@ function ViewOnly({ order: o }: { order: OrderDetail }) {
             {plural(o.items.length, "item")} · {naira(o.totalKobo)}
           </span>
           <span className="font-semibold text-forest">
-            {o.escrow === "released"
+            {o.escrow === "released" || o.escrow === "held"
               ? "Paid"
               : o.escrow === "refunded"
                 ? "Refunded"
@@ -844,7 +873,7 @@ function ViewOnly({ order: o }: { order: OrderDetail }) {
           <div className="min-w-[240px] flex-1 m:min-w-0">
             <h2 className="h3">Create an account to manage this order</h2>
             <p className="mt-1 text-[13px] leading-[19px] text-muted-2">
-              Use {o.linkEmailHint} and this order will be added, so you can confirm it here.
+              Use {o.linkEmailHint} and this order will be added, so you can confirm it arrived and follow it here.
             </p>
           </div>
           <ButtonLink href={routes.signUp(routes.order(o._id))} variant="lime">

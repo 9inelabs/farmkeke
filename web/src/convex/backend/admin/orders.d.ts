@@ -243,8 +243,9 @@ export declare const addNote: import("convex/server").RegisteredMutation<"public
 }, Promise<void>>;
 /**
  * A-52: staff cancel. Paid money is refunded in full, delivery fee included.
- * Paystack split orders: the farm owes back its share unless `chargeFarm` is
- * false (Farmkeke's own fault, e.g. no rider).
+ * Held orders lose the farm's share; Paystack split orders: the farm owes it
+ * back. Unless `chargeFarm` is false (Farmkeke's own fault, e.g. no rider):
+ * then the farm is still paid its share.
  */
 export declare const cancel: import("convex/server").RegisteredMutation<"public", {
     chargeFarm?: boolean | undefined;

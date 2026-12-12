@@ -102,7 +102,7 @@ export default function BankDetails() {
         />
       }
     >
-      <SellTitle title="Where should we pay you?" note="When a buyer pays, Paystack sends your share straight to this account." />
+      <SellTitle title="Where should we pay you?" note="Farmkeke pays your share for confirmed orders into this account." />
       <View style={styles.preview}>
         <ForestBackdrop />
         <View style={styles.previewTop}>
@@ -156,7 +156,7 @@ export default function BankDetails() {
       ) : null}
 
       <View style={styles.card}>
-        <Row icon={Cash} text="Paid straight to this account when buyers pay" />
+        <Row icon={Cash} text="Paid to this account once buyers confirm their orders" />
         <Row icon={Lock} text="Only Farmkeke's finance team sees these details" />
       </View>
       {errors.form ? (

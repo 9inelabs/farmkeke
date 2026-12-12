@@ -1,6 +1,6 @@
-// Money rows for farmer mode: one ledger line (F-61). Paystack sends the
-// farm's share when the shopper pays; refunds the farm owes are taken from
-// later shares.
+// Money rows for farmer mode: one ledger line (F-61). Held payments (12 Dec
+// 2026): Farmkeke pays the farm's confirmed orders to its bank in one
+// transfer, less Paystack's transfer fee and any refunds the farm owes.
 import { StyleSheet, View } from "react-native";
 import { CashIn, Receipt, Undo, Warning } from "@/components/icons";
 import { Text } from "@/components/ui";
@@ -9,7 +9,7 @@ import { formatNaira } from "@/lib/money";
 import { colors, radii, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
 
-export type Tx = { _id: string; at: number; direction: "in" | "fee" | "owed" | "recovered"; amountKobo: number; status: string; orderNumber: string; simulated?: boolean };
+export type Tx = { _id: string; at: number; kind?: string; direction: "in" | "fee" | "owed" | "recovered"; amountKobo: number; status: string; orderNumber: string; simulated?: boolean };
 
 const TX = {
   in: { icon: CashIn, title: "Paid to your bank", tint: colors.tint, color: colors.forest },
@@ -22,7 +22,7 @@ export function TxRow({ t, last = false }: { t: Tx; last?: boolean }) {
   const m = TX[t.direction];
   // A negative "paid back" is a credit Farmkeke added to the farm's share
   const credit = t.direction === "recovered" && t.amountKobo < 0;
-  const title = credit ? "Credit from Farmkeke" : m.title;
+  const title = credit ? "Credit from Farmkeke" : t.kind === "transfer_fee" ? "Paystack transfer fee" : m.title;
   const sign = t.direction === "in" || credit ? "+" : "−";
   const amount = Math.abs(t.amountKobo);
   return (
@@ -37,7 +37,7 @@ export function TxRow({ t, last = false }: { t: Tx; last?: boolean }) {
         <Text variant="small" numberOfLines={1}>
           {t.orderNumber ? `${t.orderNumber} · ` : ""}
           {dayMonth(t.at)}
-          {t.status === "pending" ? " · Pending" : t.status === "failed" ? " · Failed" : ""}
+          {t.status === "pending" ? " · Sending" : t.status === "failed" ? " · Failed" : ""}
         </Text>
       </View>
       <Text style={[styles.amount, (t.direction === "in" || credit) && styles.in, t.direction === "fee" && styles.fee]}>

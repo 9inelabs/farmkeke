@@ -22,7 +22,7 @@ import { routes } from "@/lib/routes";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "Fresh food from the farm in four steps: choose your produce, pay once the farm accepts, receive your order, and report any problem within a day.",
+    "Fresh food from the farm in four steps: choose your produce, pay once the farm accepts, receive your order, and confirm it arrived before the farm is paid.",
 };
 
 const STEPS: Array<{ icon: LucideIcon; title: string; body: string; points: string[] }> = [
@@ -59,9 +59,9 @@ const STEPS: Array<{ icon: LucideIcon; title: string; body: string; points: stri
   {
     icon: ShieldCheck,
     title: "Check everything",
-    body: "Check everything arrived as expected. Your order closes a day after it reaches you.",
+    body: "Check everything arrived as expected, then confirm it. Farmkeke holds the farm's share until you do.",
     points: [
-      "Something wrong? Report it within a day",
+      "Something wrong? Report it before the farm is paid",
       "If you're owed a refund, Farmkeke sends it",
       "Rate the farm to help other shoppers",
     ],
@@ -100,7 +100,7 @@ const STATUSES: Array<[string, string, string]> = [
   ["b-held", "Accepted", "We send your bill. Once it's paid, a Farmkeke rider collects it from the farm (or it's ready for you to collect)."],
   ["b-held", "On the way", "The rider brings it to you. Tap It's arrived when it's in your hands."],
   ["b-pend", "Out for delivery", "Your order is on its way to you."],
-  ["b-ok", "Delivered", "Check your items. Something wrong? Report it within a day."],
+  ["b-ok", "Delivered", "Check your items, then confirm it arrived or report a problem."],
   ["b-err", "Problem reported", "Farmkeke reviews it and decides on any refund."],
 ];
 

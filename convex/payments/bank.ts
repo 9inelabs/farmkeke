@@ -74,8 +74,7 @@ export const applyPayoutAccount = internalMutation({
       accountNumber: args.accountNumber,
       accountName,
     });
-    // Paystack sends the farm's share of each payment to the new account
-    await ctx.scheduler.runAfter(0, internal.payments.subaccounts.sync, { farmId: farm._id });
+    // Farmkeke's payouts go to the new account from now on
     // The old Paystack recipient no longer matches.
     const recipients = await ctx.db
       .query("payoutRecipients")
