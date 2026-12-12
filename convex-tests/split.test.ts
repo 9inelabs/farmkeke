@@ -430,3 +430,46 @@ test("the report window: still open just before a day after delivery, closed jus
   await report(inTime);
   expect((await t.run(async (ctx) => (await ctx.db.get(inTime))!)).status).toBe("disputed");
 });
+
+test("a payment method Paystack hasn't switched on: the payment opens with every method instead; refused both ways, staff see why", async () => {
+  process.env.PAYSTACK_SECRET_KEY = "sk_test_secret";
+  const inits: any[] = [];
+  let refuseAll = false;
+  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
+    const body = init?.body ? JSON.parse(init.body) : undefined;
+    const ok = (data: unknown) => new Response(JSON.stringify({ status: true, message: "ok", data }), { status: 200 });
+    const no = (message: string) => new Response(JSON.stringify({ status: false, message }), { status: 400 });
+    if (url.endsWith("/split")) return ok({ split_code: "SPL_1" });
+    if (url.endsWith("/transaction/initialize")) {
+      inits.push(body);
+      if (refuseAll) return no("Invalid split code");
+      if (body.channels) return no("No active channel(s) provided");
+      return ok({ authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: body.reference });
+    }
+    return no("unexpected");
+  });
+  const t = convexTest(schema, modules);
+  const s = await seed(t);
+  const shopper = as(t, s.account);
+  const placed = await shopper.mutation(api.checkout.place, {
+    items: [{ listingId: s.tomatoes, unitId: s.unitId, quantity: 1, priceKobo: 450000 }],
+    fulfilment: "pickup", expectedTotalKobo: 450000, contact: { name: "Ada Obi", phone: "08031112222" },
+  });
+  await as(t, s.farmerA).mutation(api.orders.farmer.accept, { orderId: placed.orders[0].orderId });
+
+  const opened = await shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "bank_transfer" });
+  expect(opened.accessCode).toBe("x");
+  expect(inits.map((b) => b.channels)).toEqual([["bank_transfer"], undefined]);
+  // The same reference and split both times
+  expect(inits[1]).toMatchObject({ reference: inits[0].reference, split_code: "SPL_1", amount: 450000 });
+  const first = await t.run(async (ctx) => (await ctx.db.query("paymentAttempts").collect())[0]!);
+  expect(first.status).toBe("opened");
+
+  refuseAll = true;
+  await expect(shopper.action(api.payments.checkout.start, { checkoutId: placed.checkoutId, method: "ussd" })).rejects.toThrow(/PAYMENT_START_FAILED/);
+  const failed = await as(t, s.admin).query(api.admin.money.failedPayments, {});
+  expect(failed).toHaveLength(1);
+  expect(failed[0]).toMatchObject({ method: "ussd", amountKobo: 450000, reason: "Invalid split code" });
+  // Shoppers can't see it
+  await expect(shopper.query(api.admin.money.failedPayments, {})).rejects.toThrow();
+});

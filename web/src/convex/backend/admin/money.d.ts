@@ -55,6 +55,20 @@ export declare const payments: import("convex/server").RegisteredQuery<"public",
     splitCursor?: import("convex/server").Cursor | null;
     pageStatus?: "SplitRecommended" | "SplitRequired" | null;
 }>>;
+/**
+ * Payments that failed, newest first, with Paystack's reason: one Paystack
+ * refused to open (a payment method not switched on, a farm's subaccount),
+ * or one the shopper's bank declined.
+ */
+export declare const failedPayments: import("convex/server").RegisteredQuery<"public", {}, Promise<{
+    _id: import("convex/values").GenericId<"paymentAttempts">;
+    reference: string;
+    shopperName: string;
+    at: number;
+    amountKobo: number;
+    method: "card" | "bank_transfer" | "ussd" | "saved_card" | null;
+    reason: string | null;
+}[]>>;
 /** A-60 Farms: what each farm owes for refunds, and whether Paystack can pay it. */
 export declare const farms: import("convex/server").RegisteredQuery<"public", {
     show: "paystack" | "owing";

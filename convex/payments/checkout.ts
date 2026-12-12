@@ -251,6 +251,7 @@ export const start = action({
     if (begun.split !== null) {
       const made = await paystack<{ split_code: string }>("/split", { body: begun.split });
       if (!made.ok) {
+        console.error(`Paystack refused the split for payment ${begun.reference}: ${made.message}`);
         await ctx.runMutation(internal.payments.checkout.settleCharge, { reference: begun.reference, status: "failed", reason: `split: ${made.message}` });
         throw new ConvexError({ code: "PAYMENT_START_FAILED", message: "We couldn't open the payment. Try again." });
       }
@@ -286,28 +287,38 @@ export const start = action({
           ? `${websiteUrl()}/pay/${encodeURIComponent(args.payToken)}`
           : `${websiteUrl()}/checkout/pay/${args.checkoutId}`;
     const channels = args.method === "card" ? ["card"] : args.method === "bank_transfer" ? ["bank_transfer"] : ["ussd"];
-    const opened = await paystack<{ authorization_url: string; access_code: string; reference: string }>(
-      "/transaction/initialize",
-      {
+    const initialize = (only?: string[]) =>
+      paystack<{ authorization_url: string; access_code: string; reference: string }>("/transaction/initialize", {
         body: {
           email: begun.email,
           amount: begun.amountKobo,
           currency: "NGN",
           reference: begun.reference,
           callback_url: callbackUrl,
-          channels,
+          ...(only ? { channels: only } : {}),
           ...(splitCode ? { split_code: splitCode } : {}),
           metadata: { ...metadata, cancel_action: callbackUrl },
         },
-      },
-    );
-    if (!opened.ok) {
-      await ctx.runMutation(internal.payments.checkout.settleCharge, {
-        reference: begun.reference,
-        status: "failed",
-        reason: opened.message,
       });
-      throw new ConvexError({ code: "PAYMENT_START_FAILED", message: "We couldn't open the payment. Try again." });
+    let opened = await initialize(channels);
+    if (!opened.ok) {
+      // Paystack refuses a payment limited to a method the business hasn't
+      // switched on (bank transfer and USSD need turning on in Paystack, 12 Dec
+      // 2026). Rather than stop the shopper, open it once more with every
+      // method the account accepts; Paystack's page lets them pick one. A
+      // refused payment creates nothing at Paystack, so the reference is free.
+      console.warn(`Paystack refused a ${args.method} payment ${begun.reference}: ${opened.message}`);
+      const firstReason = opened.message;
+      opened = await initialize();
+      if (!opened.ok) {
+        console.error(`Paystack refused payment ${begun.reference} with any method: ${opened.message}`);
+        await ctx.runMutation(internal.payments.checkout.settleCharge, {
+          reference: begun.reference,
+          status: "failed",
+          reason: opened.message === firstReason ? opened.message : `${args.method}: ${firstReason}; any method: ${opened.message}`,
+        });
+        throw new ConvexError({ code: "PAYMENT_START_FAILED", message: "We couldn't open the payment. Try again." });
+      }
     }
     await ctx.runMutation(internal.payments.checkout.attemptOpened, {
       reference: begun.reference,

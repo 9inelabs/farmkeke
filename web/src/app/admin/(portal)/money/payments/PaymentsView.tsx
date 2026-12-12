@@ -2,8 +2,10 @@
 
 // A-60 Payments: every successful payment, newest first, and how Paystack
 // split it: each farm's share (after commission, and after any refund it owed
-// back), and what Farmkeke kept (commission and delivery fee).
-import { usePaginatedQuery } from "convex/react";
+// back), and what Farmkeke kept (commission and delivery fee). Below them,
+// the latest payments that failed, with Paystack's reason.
+import { usePaginatedQuery, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { adminRoutes } from "@/components/admin/routes";
 import { DataTable, LoadMore, PageHeader, Panel, TableSkeleton, type Column } from "@/components/admin/ui";
 import { admin } from "@/convex/admin";
@@ -62,6 +64,44 @@ export function PaymentsTable({ rows }: { rows: PaymentRow[] }) {
   );
 }
 
+type FailedRow = FunctionReturnType<typeof admin.money.failedPayments>[number];
+
+const METHOD: Record<string, string> = { card: "Card", bank_transfer: "Bank transfer", ussd: "USSD", saved_card: "Saved card" };
+
+function FailedPayments() {
+  const rows = useQuery(admin.money.failedPayments, {});
+  if (rows === undefined || rows.length === 0) return null;
+  const columns: Column<FailedRow>[] = [
+    { key: "at", label: "Tried", render: (f) => dateTime(f.at) },
+    {
+      key: "ref",
+      label: "Payment",
+      render: (f) => (
+        <span>
+          <strong>{f.reference}</strong>
+          <span className="block text-xs text-subtle">
+            {f.shopperName}
+            {f.method ? ` · ${METHOD[f.method] ?? f.method}` : ""}
+          </span>
+        </span>
+      ),
+    },
+    { key: "amt", label: "Amount", render: (f) => naira(f.amountKobo) },
+    { key: "why", label: "Paystack's reason", className: "min-w-[260px]", render: (f) => <span className="text-err">{f.reason ?? "No reason given"}</span> },
+  ];
+  return (
+    <>
+      <h2 className="mt-8 mb-1 text-sm font-semibold text-muted">Failed payments</h2>
+      <p className="mb-3 text-sm text-subtle">
+        The latest 20 payments that Paystack refused to open or the shopper&apos;s bank declined. Nobody was charged for these.
+      </p>
+      <Panel padded={false}>
+        <DataTable caption="Failed payments" columns={columns} rows={rows} rowKey={(f) => f._id} empty="No failed payments." />
+      </Panel>
+    </>
+  );
+}
+
 export function PaymentsView() {
   const { results, status, loadMore } = usePaginatedQuery(admin.money.payments, {}, { initialNumItems: 40 });
   return (
@@ -73,6 +113,7 @@ export function PaymentsView() {
       />
       <Panel padded={false}>{status === "LoadingFirstPage" ? <TableSkeleton /> : <PaymentsTable rows={results as PaymentRow[]} />}</Panel>
       <LoadMore status={status} onMore={() => loadMore(40)} />
+      <FailedPayments />
     </>
   );
 }

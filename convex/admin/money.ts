@@ -136,6 +136,37 @@ export const payments = query({
   },
 });
 
+/**
+ * Payments that failed, newest first, with Paystack's reason: one Paystack
+ * refused to open (a payment method not switched on, a farm's subaccount),
+ * or one the shopper's bank declined.
+ */
+export const failedPayments = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireStaff(ctx, "money.view");
+    const failed = await ctx.db
+      .query("paymentAttempts")
+      .withIndex("by_status", (q) => q.eq("status", "failed"))
+      .order("desc")
+      .take(20);
+    return await Promise.all(
+      failed.map(async (a) => {
+        const checkout = await ctx.db.get("checkouts", a.checkoutId);
+        return {
+          _id: a._id,
+          reference: a.reference,
+          shopperName: checkout?.contact.name ?? "",
+          at: a.startedAt ?? a._creationTime,
+          amountKobo: a.amountKobo,
+          method: a.method ?? null,
+          reason: a.failureReason ?? null,
+        };
+      }),
+    );
+  },
+});
+
 /** A-60 Farms: what each farm owes for refunds, and whether Paystack can pay it. */
 export const farms = query({
   args: { show: v.union(v.literal("owing"), v.literal("paystack")) },
