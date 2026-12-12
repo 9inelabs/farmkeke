@@ -66,6 +66,12 @@ export const Megaphone = drawn([
   ["M15.5 8.5a5 5 0 0 1 0 7", "s"],
   ["M18.5 5.5a9 9 0 0 1 0 13", "s"],
 ]);
+// Three dots: a menu of more actions (chat: report, block)
+export const MoreDots = drawn([
+  ["M4.4 12a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0Z", "f"],
+  ["M10.4 12a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0Z", "f"],
+  ["M16.4 12a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0Z", "f"],
+]);
 export const Check = drawn([["M5 12.5l4.5 4.5L19 7.5", "s"]]);
 export const Circle = drawn([["M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10Z", "s"]]);
 export const Sprout = drawn(

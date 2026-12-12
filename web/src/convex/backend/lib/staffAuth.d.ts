@@ -1412,13 +1412,14 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             _id: import("convex/values").GenericId<"messages">;
             _creationTime: number;
             senderId?: import("convex/values").GenericId<"users"> | undefined;
+            removedAt?: number | undefined;
             photoIds: import("convex/values").GenericId<"_storage">[];
             orderId: import("convex/values").GenericId<"orders">;
             side: "farm" | "staff" | "shop";
             body: string;
             conversationId: import("convex/values").GenericId<"conversations">;
         };
-        fieldPaths: ("_creationTime" | "photoIds" | "orderId" | "side" | "body" | "conversationId" | "senderId") | "_id";
+        fieldPaths: ("_creationTime" | "photoIds" | "orderId" | "side" | "body" | "conversationId" | "senderId" | "removedAt") | "_id";
         indexes: {
             by_conversationId: ["conversationId", "_creationTime"];
             by_id: ["_id"];
@@ -1483,6 +1484,55 @@ export declare const staffProviders: import("@convex-dev/auth/server").EmailConf
             by_orderId: ["orderId", "_creationTime"];
             by_farmId: ["farmId", "_creationTime"];
             by_farmId_and_rating: ["farmId", "rating", "_creationTime"];
+            by_id: ["_id"];
+            by_creation_time: ["_creationTime"];
+        };
+        searchIndexes: {};
+        vectorIndexes: {};
+    };
+    contentReports: {
+        document: {
+            _id: import("convex/values").GenericId<"contentReports">;
+            _creationTime: number;
+            farmId?: import("convex/values").GenericId<"farms"> | undefined;
+            details?: string | undefined;
+            orderId?: import("convex/values").GenericId<"orders"> | undefined;
+            outcome?: string | undefined;
+            messageId?: import("convex/values").GenericId<"messages"> | undefined;
+            reviewId?: import("convex/values").GenericId<"reviews"> | undefined;
+            reportedUserId?: import("convex/values").GenericId<"users"> | undefined;
+            snapshot?: string | undefined;
+            handledById?: import("convex/values").GenericId<"users"> | undefined;
+            handledAt?: number | undefined;
+            status: "open" | "actioned" | "dismissed";
+            reason: "other" | "abuse" | "spam" | "scam" | "inappropriate" | "blocked";
+            kind: "review" | "message" | "user";
+            reporterId: import("convex/values").GenericId<"users">;
+            reporterSide: "farm" | "shop";
+            targetKey: string;
+        };
+        fieldPaths: ("_creationTime" | "status" | "reason" | "kind" | "farmId" | "details" | "orderId" | "outcome" | "reporterId" | "reporterSide" | "targetKey" | "messageId" | "reviewId" | "reportedUserId" | "snapshot" | "handledById" | "handledAt") | "_id";
+        indexes: {
+            by_status: ["status", "_creationTime"];
+            by_reporterId_and_targetKey: ["reporterId", "targetKey", "_creationTime"];
+            by_targetKey: ["targetKey", "_creationTime"];
+            by_id: ["_id"];
+            by_creation_time: ["_creationTime"];
+        };
+        searchIndexes: {};
+        vectorIndexes: {};
+    };
+    userBlocks: {
+        document: {
+            _id: import("convex/values").GenericId<"userBlocks">;
+            _creationTime: number;
+            blockerId: import("convex/values").GenericId<"users">;
+            blockedUserId: import("convex/values").GenericId<"users">;
+        };
+        fieldPaths: ("_creationTime" | "blockerId" | "blockedUserId") | "_id";
+        indexes: {
+            by_blockerId_and_blockedUserId: ["blockerId", "blockedUserId", "_creationTime"];
+            by_blockerId: ["blockerId", "_creationTime"];
             by_id: ["_id"];
             by_creation_time: ["_creationTime"];
         };

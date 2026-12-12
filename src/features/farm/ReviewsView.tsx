@@ -3,7 +3,7 @@
 import { router } from "expo-router";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChevronRight, Star } from "@/components/icons";
+import { ChevronRight, Flag, Star } from "@/components/icons";
 import { ScreenHeader, Skeleton, StatusBadge, Text } from "@/components/ui";
 import { dayMonth } from "@/features/orders/format";
 import { colors, radii, spacing } from "@/theme/tokens";
@@ -45,9 +45,11 @@ export type ReviewsProps = {
   filter: Filter;
   onFilter: (f: Filter) => void;
   onLoadMore?: () => void;
+  /** Report a review to Farmkeke (features/moderation) */
+  onReport?: (reviewId: string) => void;
 };
 
-export function ReviewsView({ summary: s, reviews, filter, onFilter, onLoadMore }: ReviewsProps) {
+export function ReviewsView({ summary: s, reviews, filter, onFilter, onLoadMore, onReport }: ReviewsProps) {
   const max = Math.max(1, ...(s?.stars ?? [0]));
   const counts = s ? (Object.fromEntries([["all", s.count], ...s.stars.map((n, i) => [String(i + 1), n])]) as Record<Filter, number>) : undefined;
 
@@ -112,7 +114,14 @@ export function ReviewsView({ summary: s, reviews, filter, onFilter, onLoadMore 
               <Text variant="small" style={styles.flex}>
                 {dayMonth(r.createdAt)}
               </Text>
-              {r.hidden ? <StatusBadge label="Hidden" tone="neutral" /> : null}
+              {r.hidden ? (
+                <StatusBadge label="Hidden" tone="neutral" />
+              ) : onReport ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Report this review" hitSlop={8} onPress={() => onReport(r._id)} style={styles.report}>
+                  <Flag size={14} color={colors.inkMuted} />
+                  <Text variant="small">Report</Text>
+                </Pressable>
+              ) : null}
             </View>
             {r.comment ? <Text variant="body">{r.comment}</Text> : null}
             {r.tags.length > 0 ? (
@@ -160,6 +169,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: radii.lg + 4, padding: spacing.lg, gap: spacing.sm },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   foot: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  report: { flexDirection: "row", alignItems: "center", gap: 3, minHeight: 28 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   tag: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: colors.tint },
 });

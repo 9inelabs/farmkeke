@@ -84,6 +84,11 @@ const ACTIONS: Record<string, string> = {
   "payout.release": "Farm paid",
   "payout.retry": "Farm payout sent again",
   "order.confirm_by_phone": "Delivery confirmed by phone",
+  "report.remove_message": "Reported message removed",
+  "report.hide_review": "Reported review hidden",
+  "report.resolve": "Report dealt with",
+  "report.dismiss": "Report dismissed",
+  "report.restore": "Removed message or review put back",
 };
 
 export const LEDGER_KIND: Record<string, string> = {
@@ -100,6 +105,24 @@ export const PAYOUT_STATUS: Record<string, [string, string]> = {
   pending: ["b-pend", "Sending"],
   sent: ["b-ok", "Sent"],
   failed: ["b-err", "Failed"],
+};
+export const REPORT_REASON: Record<string, string> = {
+  abuse: "Abusive or threatening",
+  inappropriate: "Offensive or inappropriate",
+  scam: "Scam or paying outside Farmkeke",
+  spam: "Spam",
+  blocked: "Blocked, no reason given",
+  other: "Something else",
+};
+export const REPORT_KIND: Record<string, string> = {
+  message: "Chat message",
+  review: "Review",
+  user: "Person",
+};
+export const REPORT_STATUS: Record<string, [string, string]> = {
+  open: ["b-pend", "Open"],
+  actioned: ["b-ok", "Action taken"],
+  dismissed: ["b-grey", "No action"],
 };
 export const CONFIRMED_VIA: Record<string, string> = {
   shopper: "Shopper confirmed",
@@ -298,6 +321,7 @@ export const TARGETS: Record<string, string> = {
   disputes: "Problem report",
   riders: "Rider",
   payouts: "Payout",
+  contentReports: "Report",
   refunds: "Refund",
   platformSettings: "Settings",
   appConfig: "App status",

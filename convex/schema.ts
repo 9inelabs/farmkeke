@@ -1303,6 +1303,8 @@ export default defineSchema({
     side: v.union(v.literal("shop"), v.literal("farm"), v.literal("staff")),
     body: v.string(),
     photoIds: v.array(v.id("_storage")),
+    // Taken down by staff after a report (moderation.ts): both sides see "removed"
+    removedAt: v.optional(v.number()),
   }).index("by_conversationId", ["conversationId"]),
 
   messageThrottles: defineTable({
@@ -1335,6 +1337,48 @@ export default defineSchema({
     .index("by_orderId", ["orderId"])
     .index("by_farmId", ["farmId"])
     .index("by_farmId_and_rating", ["farmId", "rating"]),
+
+  // Reports of a chat message, a review or a person (moderation.ts), handled
+  // by staff on Admin, Reports. snapshot keeps what was reported, as it was.
+  contentReports: defineTable({
+    kind: v.union(v.literal("message"), v.literal("review"), v.literal("user")),
+    reporterId: v.id("users"),
+    reporterSide: v.union(v.literal("shop"), v.literal("farm")),
+    // "message:<id>", "review:<id>", "user:<id>": one open report per person per thing
+    targetKey: v.string(),
+    messageId: v.optional(v.id("messages")),
+    reviewId: v.optional(v.id("reviews")),
+    orderId: v.optional(v.id("orders")),
+    farmId: v.optional(v.id("farms")),
+    // Who wrote or did the reported thing
+    reportedUserId: v.optional(v.id("users")),
+    reason: v.union(
+      v.literal("abuse"),
+      v.literal("spam"),
+      v.literal("scam"),
+      v.literal("inappropriate"),
+      v.literal("blocked"),
+      v.literal("other"),
+    ),
+    details: v.optional(v.string()),
+    snapshot: v.optional(v.string()),
+    status: v.union(v.literal("open"), v.literal("actioned"), v.literal("dismissed")),
+    handledById: v.optional(v.id("users")),
+    handledAt: v.optional(v.number()),
+    outcome: v.optional(v.string()),
+  })
+    .index("by_status", ["status"])
+    .index("by_reporterId_and_targetKey", ["reporterId", "targetKey"])
+    .index("by_targetKey", ["targetKey"]),
+
+  // A person stopped another from messaging them (chat block). Either side's
+  // block closes the chat both ways; ordering and reviews are unaffected.
+  userBlocks: defineTable({
+    blockerId: v.id("users"),
+    blockedUserId: v.id("users"),
+  })
+    .index("by_blockerId_and_blockedUserId", ["blockerId", "blockedUserId"])
+    .index("by_blockerId", ["blockerId"]),
 
   // Running totals per farm, updated with every review.
   reviewStats: defineTable({

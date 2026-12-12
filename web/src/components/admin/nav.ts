@@ -3,6 +3,7 @@
 import {
   Bell,
   Download,
+  Flag,
   Power,
   ClipboardCheck,
   ClipboardList,
@@ -45,6 +46,7 @@ export type Badge =
   | "ridersPending"
   | "disputes"
   | "support"
+  | "reports"
   | "moneyProblems"
   | "payoutsToSend"
   | "deliveryToPrice";
@@ -90,6 +92,7 @@ export const NAV: NavGroup[] = [
       { href: adminRoutes.customers, label: "Customers", icon: Users, any: ["customers.view"] },
       { href: adminRoutes.disputes, label: "Problem reports", icon: MessageSquareWarning, any: ["disputes.view"], badge: "disputes" },
       { href: adminRoutes.support, label: "Support inbox", icon: Headphones, any: ["support.view"], badge: "support" },
+      { href: adminRoutes.reports, label: "Reports", icon: Flag, any: ["support.view"], badge: "reports" },
       { href: adminRoutes.messages, label: "Messages", icon: Megaphone, any: ["messages.send"] },
       { href: adminRoutes.texts, label: "Text messages", icon: MessageSquareText, any: ["support.view", "platform.manage"] },
     ],

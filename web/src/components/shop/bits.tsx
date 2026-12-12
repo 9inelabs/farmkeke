@@ -3,6 +3,7 @@ import { Apple, Bean, Carrot, ChevronRight, Egg, Fish, Leaf, Milk, Sprout, Wheat
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { ReportReviewButton } from "@/components/moderation/ReportReviewButton";
 import type { Category } from "@/convex/returns/common";
 import type { PublicReview, ReviewSummary } from "@/convex/returns/storefront";
 import { dayMonth, initials, tintFor } from "@/lib/format";
@@ -175,6 +176,7 @@ export function ReviewRow({ review }: { review: PublicReview }) {
         </div>
       ) : null}
       {review.comment ? <p className="p text-sm">{review.comment}</p> : null}
+      {review._id && (review.comment || review.tags?.length) ? <ReportReviewButton reviewId={review._id} /> : null}
     </li>
   );
 }

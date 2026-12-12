@@ -122,6 +122,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const ridersPending = useQuery(admin.riders.pendingCount, me.can("riders.view") ? {} : "skip");
   const disputes = useQuery(admin.disputes.openCount, me.can("disputes.view") ? {} : "skip");
   const support = useQuery(admin.support.openCount, me.can("support.view") ? {} : "skip");
+  const reports = useQuery(admin.reports.openCount, me.can("support.view") ? {} : "skip");
   const money = useQuery(admin.money.overview, me.can("money.view") ? {} : "skip") as
     | { refundsFailed: number; readyFarms: number; payoutsFailed: number }
     | undefined;
@@ -134,6 +135,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ridersPending: ridersPending ?? 0,
     disputes: disputes ?? 0,
     support: support ?? 0,
+    reports: reports ?? 0,
     moneyProblems: money?.refundsFailed ?? 0,
     // Farms with confirmed orders to pay, and payouts Paystack didn't send
     payoutsToSend: (money?.readyFarms ?? 0) + (money?.payoutsFailed ?? 0),

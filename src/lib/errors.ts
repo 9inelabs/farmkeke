@@ -37,6 +37,11 @@ const MESSAGES: Record<string, string> = {
   EMAIL_NOT_CONFIGURED: "Email isn't working right now. Try again later.",
   EMAIL_FAILED: "We couldn't send the email. Try again.",
   STAFF_ACCOUNT: "Staff accounts are closed by Farmkeke, not from the app.",
+  CHAT_BLOCKED: "This chat is closed because one of you blocked the other.",
+  CANNOT_REPORT: "You can't report this.",
+  CANNOT_BLOCK: "You can't block this account.",
+  DETAILS_TOO_LONG: "Keep the details under 500 characters.",
+  RATE_LIMITED: "You've done that a lot. Wait a little, then try again.",
 };
 
 /** Plain-words message for any error (shared state rule 3). */

@@ -2,6 +2,9 @@
 // case (M-69) and support (M-91). Newest messages sit at the bottom; older
 // ones load as you scroll up. Photos open full screen.
 //
+// Report (features/moderation): press and hold one of the other side's
+// messages. Messages Farmkeke removed show a placeholder.
+//
 // Look (APK #4 redesign, approved 22 Nov 2026): the other side's messages in
 // white bubbles on the left, yours in lime on the right, day dividers with
 // thin lines, and a bottom bar with attach, a rounded field and a round send.
@@ -41,6 +44,10 @@ export type ChatMessage = {
   read?: boolean;
   /** Staff messages are tinted */
   staff?: boolean;
+  /** Taken down by Farmkeke after a report */
+  removed?: boolean;
+  /** Press and hold to report (the other side's messages in order chat) */
+  canReport?: boolean;
 };
 
 type Props = {
@@ -60,6 +67,8 @@ type Props = {
   generateUploadUrl: () => Promise<string>;
   /** Throws to keep the draft (the error is shown) */
   onSend: (body: string, photoIds: string[]) => Promise<void>;
+  /** Press and hold one of the other side's messages to report it */
+  onReport?: (messageId: string) => void;
 };
 
 /** Whether the phone's keyboard is up (iPhone says so as it starts to move; Android once it's shown). */
@@ -133,7 +142,19 @@ export function ChatThread(props: Props) {
               {item.authorName}
             </Text>
           ) : null}
-          <View style={[styles.bubble, item.mine ? styles.mine : item.staff ? styles.staff : styles.theirs]}>
+          <Pressable
+            disabled={!(props.onReport && item.canReport)}
+            onLongPress={() => props.onReport?.(item._id)}
+            delayLongPress={350}
+            accessibilityActions={props.onReport && item.canReport ? [{ name: "longpress", label: "Report this message" }] : undefined}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === "longpress") props.onReport?.(item._id);
+            }}
+            style={[styles.bubble, item.mine ? styles.mine : item.staff ? styles.staff : styles.theirs]}
+          >
+            {item.removed ? (
+              <Text style={[styles.body, styles.removed]}>This message was removed by Farmkeke.</Text>
+            ) : null}
             {item.photos.length > 0 ? (
               <View style={styles.photos}>
                 {item.photos.map((uri, i) => (
@@ -144,7 +165,7 @@ export function ChatThread(props: Props) {
               </View>
             ) : null}
             {item.body ? (
-              <Text style={[styles.body, item.mine && styles.bodyMine]} selectable>
+              <Text style={[styles.body, item.mine && styles.bodyMine]} selectable={!(props.onReport && item.canReport)}>
                 {item.body}
               </Text>
             ) : null}
@@ -152,7 +173,7 @@ export function ChatThread(props: Props) {
               <Text style={[styles.time, item.mine && styles.timeMine]}>{hm(item.at)}</Text>
               {item.mine && item.read ? <Check size={12} color={colors.forest} strokeWidth={2.5} accessibilityLabel="Read" /> : null}
             </View>
-          </View>
+          </Pressable>
         </View>
       </View>
     );
@@ -255,6 +276,7 @@ const styles = StyleSheet.create({
   staff: { backgroundColor: colors.tint, borderBottomLeftRadius: 6, borderWidth: borders.hairline, borderColor: colors.lime },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.ink },
   bodyMine: { color: colors.forestDeep },
+  removed: { fontStyle: "italic", color: colors.inkMuted },
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   photo: { width: 120, height: 120, borderRadius: radii.md },
   meta: { flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 3 },

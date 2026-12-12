@@ -765,6 +765,8 @@ export type ChatThread = {
   conversationId: string | null;
   side: "shop" | "farm";
   canSend: boolean;
+  /** Report and block (convex/moderation.ts): a block either way closes the chat */
+  blocked: { byMe: boolean; byThem: boolean };
   unread: number;
   order: {
     _id: string;
@@ -790,4 +792,8 @@ export type ChatMessageRow = {
   photos: string[];
   at: number;
   read: boolean;
+  /** Taken down by Farmkeke after a report */
+  removed: boolean;
+  /** The other side's messages can be reported */
+  canReport: boolean;
 };

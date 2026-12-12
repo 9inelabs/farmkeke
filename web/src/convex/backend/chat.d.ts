@@ -1,12 +1,16 @@
 import type { Doc } from "./_generated/dataModel";
 import { type QueryCtx } from "./_generated/server";
 type Side = "shop" | "farm";
+/** Which side of the order the user is on, or null if neither. */
+export declare function partyOf(ctx: QueryCtx, order: Doc<"orders">, user: Doc<"users">, side?: Side): Promise<Side | null>;
 export declare function messageView(ctx: QueryCtx, m: Doc<"messages">, viewer: Side | "staff", readByOther?: number): Promise<{
     _id: import("convex/values").GenericId<"messages">;
     side: "farm" | "staff" | "shop";
     mine: boolean;
     body: string;
     photos: string[];
+    removed: boolean;
+    canReport: boolean;
     at: number;
     read: boolean;
 }>;
@@ -19,6 +23,10 @@ export declare const thread: import("convex/server").RegisteredQuery<"public", {
     conversationId: import("convex/values").GenericId<"conversations"> | null;
     side: Side;
     canSend: boolean;
+    blocked: {
+        byMe: boolean;
+        byThem: boolean;
+    };
     unread: number;
     order: {
         _id: import("convex/values").GenericId<"orders">;
@@ -75,6 +83,8 @@ export declare const messages: import("convex/server").RegisteredQuery<"public",
         mine: boolean;
         body: string;
         photos: string[];
+        removed: boolean;
+        canReport: boolean;
         at: number;
         read: boolean;
     }[];

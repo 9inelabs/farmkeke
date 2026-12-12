@@ -99,4 +99,4 @@ export type TicketRow = {
 
 export type SupportMessage = { _id: string; from: "user" | "staff"; mine: boolean; authorName: string | null; body: string; photos: string[]; at: number };
 
-export type ChatMessage = { _id: string; side: "shop" | "farm"; body: string; photos: string[]; at: number };
+export type ChatMessage = { _id: string; side: "shop" | "farm"; body: string; photos: string[]; at: number; /** Removed by staff after a report */ removed?: boolean };

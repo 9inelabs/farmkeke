@@ -7,6 +7,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getViewer, requireUser } from "./lib/auth";
+import { blockBetween } from "./lib/blocks";
 import { notify } from "./lib/notify";
 import { photoUrlOfUser } from "./lib/profilePhoto";
 import { hitLimit } from "./lib/rateLimit";
@@ -39,7 +40,7 @@ async function farmOf(ctx: QueryCtx, user: Doc<"users">) {
 }
 
 /** Which side of the order the user is on, or null if neither. */
-async function partyOf(ctx: QueryCtx, order: Doc<"orders">, user: Doc<"users">, side?: Side): Promise<Side | null> {
+export async function partyOf(ctx: QueryCtx, order: Doc<"orders">, user: Doc<"users">, side?: Side): Promise<Side | null> {
   const isShop = order.userId === user._id;
   const farm = await farmOf(ctx, user);
   const isFarm = farm !== null && farm._id === order.farmId;
@@ -61,12 +62,18 @@ async function photoUrls(ctx: QueryCtx, ids: Id<"_storage">[]) {
 }
 
 export async function messageView(ctx: QueryCtx, m: Doc<"messages">, viewer: Side | "staff", readByOther?: number) {
+  // Removed by staff after a report: the two sides see a placeholder, staff still see what was said
+  const removed = m.removedAt !== undefined;
+  const hide = removed && viewer !== "staff";
   return {
     _id: m._id,
     side: m.side,
     mine: m.side === viewer,
-    body: m.body,
-    photos: await photoUrls(ctx, m.photoIds),
+    body: hide ? "" : m.body,
+    photos: hide ? [] : await photoUrls(ctx, m.photoIds),
+    removed,
+    // Report the other side's messages (moderation.ts), not your own or Farmkeke's
+    canReport: viewer !== "staff" && m.side !== viewer && m.side !== "staff" && !removed,
     at: m._creationTime,
     // Read by the other side (W-58 "Read")
     read: m.side === viewer && readByOther !== undefined && readByOther >= m._creationTime,
@@ -119,10 +126,14 @@ export const thread = query({
     const farm = await ctx.db.get("farms", order.farmId);
     const c = await conversationFor(ctx, order._id);
     const first = order.items[0];
+    // Report and block (moderation.ts): a block either way closes the chat
+    const otherId = side === "shop" ? farm?.userId : order.userId;
+    const blocked = otherId === undefined ? { byMe: false, byThem: false } : await blockBetween(ctx, user._id, otherId);
     return {
       conversationId: c?._id ?? null,
       side,
-      canSend: !NO_CHAT.includes(order.status),
+      canSend: !NO_CHAT.includes(order.status) && !blocked.byMe && !blocked.byThem,
+      blocked,
       unread: c === null ? 0 : side === "shop" ? c.consumerUnread : c.farmerUnread,
       order: {
         _id: order._id,
@@ -202,6 +213,11 @@ export const send = mutation({
     const side = await partyOf(ctx, order, user, args.side);
     if (side === null) throw new ConvexError({ code: "NOT_FOUND" });
     if (NO_CHAT.includes(order.status)) throw new ConvexError({ code: "CHAT_CLOSED", status: order.status });
+    const otherId = side === "shop" ? (await ctx.db.get("farms", order.farmId))?.userId : order.userId;
+    if (otherId !== undefined) {
+      const blocked = await blockBetween(ctx, user._id, otherId);
+      if (blocked.byMe || blocked.byThem) throw new ConvexError({ code: "CHAT_BLOCKED" });
+    }
     const body = args.body.trim();
     if (body.length === 0 && args.photoIds.length === 0) throw new ConvexError({ code: "EMPTY_MESSAGE" });
     if (body.length > MAX_BODY) throw new ConvexError({ code: "MESSAGE_TOO_LONG", max: MAX_BODY });

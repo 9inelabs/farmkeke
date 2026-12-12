@@ -1840,6 +1840,7 @@ declare const _default: import("convex/server").SchemaDefinition<{
     }, {}, {}>;
     messages: import("convex/server").TableDefinition<import("convex/values").VObject<{
         senderId?: import("convex/values").GenericId<"users"> | undefined;
+        removedAt?: number | undefined;
         photoIds: import("convex/values").GenericId<"_storage">[];
         orderId: import("convex/values").GenericId<"orders">;
         side: "farm" | "staff" | "shop";
@@ -1852,7 +1853,8 @@ declare const _default: import("convex/server").SchemaDefinition<{
         side: import("convex/values").VUnion<"farm" | "staff" | "shop", [import("convex/values").VLiteral<"shop", "required">, import("convex/values").VLiteral<"farm", "required">, import("convex/values").VLiteral<"staff", "required">], "required", never>;
         body: import("convex/values").VString<string, "required">;
         photoIds: import("convex/values").VArray<import("convex/values").GenericId<"_storage">[], import("convex/values").VId<import("convex/values").GenericId<"_storage">, "required">, "required">;
-    }, "required", "photoIds" | "orderId" | "side" | "body" | "conversationId" | "senderId">, {
+        removedAt: import("convex/values").VFloat64<number | undefined, "optional">;
+    }, "required", "photoIds" | "orderId" | "side" | "body" | "conversationId" | "senderId" | "removedAt">, {
         by_conversationId: ["conversationId", "_creationTime"];
     }, {}, {}>;
     messageThrottles: import("convex/server").TableDefinition<import("convex/values").VObject<{
@@ -1912,6 +1914,55 @@ declare const _default: import("convex/server").SchemaDefinition<{
         by_orderId: ["orderId", "_creationTime"];
         by_farmId: ["farmId", "_creationTime"];
         by_farmId_and_rating: ["farmId", "rating", "_creationTime"];
+    }, {}, {}>;
+    contentReports: import("convex/server").TableDefinition<import("convex/values").VObject<{
+        farmId?: import("convex/values").GenericId<"farms"> | undefined;
+        details?: string | undefined;
+        orderId?: import("convex/values").GenericId<"orders"> | undefined;
+        outcome?: string | undefined;
+        messageId?: import("convex/values").GenericId<"messages"> | undefined;
+        reviewId?: import("convex/values").GenericId<"reviews"> | undefined;
+        reportedUserId?: import("convex/values").GenericId<"users"> | undefined;
+        snapshot?: string | undefined;
+        handledById?: import("convex/values").GenericId<"users"> | undefined;
+        handledAt?: number | undefined;
+        status: "open" | "actioned" | "dismissed";
+        reason: "other" | "abuse" | "spam" | "scam" | "inappropriate" | "blocked";
+        kind: "review" | "message" | "user";
+        reporterId: import("convex/values").GenericId<"users">;
+        reporterSide: "farm" | "shop";
+        targetKey: string;
+    }, {
+        kind: import("convex/values").VUnion<"review" | "message" | "user", [import("convex/values").VLiteral<"message", "required">, import("convex/values").VLiteral<"review", "required">, import("convex/values").VLiteral<"user", "required">], "required", never>;
+        reporterId: import("convex/values").VId<import("convex/values").GenericId<"users">, "required">;
+        reporterSide: import("convex/values").VUnion<"farm" | "shop", [import("convex/values").VLiteral<"shop", "required">, import("convex/values").VLiteral<"farm", "required">], "required", never>;
+        targetKey: import("convex/values").VString<string, "required">;
+        messageId: import("convex/values").VId<import("convex/values").GenericId<"messages"> | undefined, "optional">;
+        reviewId: import("convex/values").VId<import("convex/values").GenericId<"reviews"> | undefined, "optional">;
+        orderId: import("convex/values").VId<import("convex/values").GenericId<"orders"> | undefined, "optional">;
+        farmId: import("convex/values").VId<import("convex/values").GenericId<"farms"> | undefined, "optional">;
+        reportedUserId: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
+        reason: import("convex/values").VUnion<"other" | "abuse" | "spam" | "scam" | "inappropriate" | "blocked", [import("convex/values").VLiteral<"abuse", "required">, import("convex/values").VLiteral<"spam", "required">, import("convex/values").VLiteral<"scam", "required">, import("convex/values").VLiteral<"inappropriate", "required">, import("convex/values").VLiteral<"blocked", "required">, import("convex/values").VLiteral<"other", "required">], "required", never>;
+        details: import("convex/values").VString<string | undefined, "optional">;
+        snapshot: import("convex/values").VString<string | undefined, "optional">;
+        status: import("convex/values").VUnion<"open" | "actioned" | "dismissed", [import("convex/values").VLiteral<"open", "required">, import("convex/values").VLiteral<"actioned", "required">, import("convex/values").VLiteral<"dismissed", "required">], "required", never>;
+        handledById: import("convex/values").VId<import("convex/values").GenericId<"users"> | undefined, "optional">;
+        handledAt: import("convex/values").VFloat64<number | undefined, "optional">;
+        outcome: import("convex/values").VString<string | undefined, "optional">;
+    }, "required", "status" | "reason" | "kind" | "farmId" | "details" | "orderId" | "outcome" | "reporterId" | "reporterSide" | "targetKey" | "messageId" | "reviewId" | "reportedUserId" | "snapshot" | "handledById" | "handledAt">, {
+        by_status: ["status", "_creationTime"];
+        by_reporterId_and_targetKey: ["reporterId", "targetKey", "_creationTime"];
+        by_targetKey: ["targetKey", "_creationTime"];
+    }, {}, {}>;
+    userBlocks: import("convex/server").TableDefinition<import("convex/values").VObject<{
+        blockerId: import("convex/values").GenericId<"users">;
+        blockedUserId: import("convex/values").GenericId<"users">;
+    }, {
+        blockerId: import("convex/values").VId<import("convex/values").GenericId<"users">, "required">;
+        blockedUserId: import("convex/values").VId<import("convex/values").GenericId<"users">, "required">;
+    }, "required", "blockerId" | "blockedUserId">, {
+        by_blockerId_and_blockedUserId: ["blockerId", "blockedUserId", "_creationTime"];
+        by_blockerId: ["blockerId", "_creationTime"];
     }, {}, {}>;
     reviewStats: import("convex/server").TableDefinition<import("convex/values").VObject<{
         farmId: import("convex/values").GenericId<"farms">;

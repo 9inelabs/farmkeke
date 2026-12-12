@@ -3,15 +3,20 @@
 // W-58 Order chat with the farm (chat.thread / .messages / .send / .markRead).
 // Photos upload through chat.generateUploadUrl. Messages are newest-first
 // from the server and shown oldest-first with day separators.
+// Report and block (convex/moderation.ts): "Report" under each of the farm's
+// messages, and Report / Block in the header. A block closes the chat both
+// ways; the order carries on.
 import { useConvexAuth, useMutation, usePaginatedQuery, useQuery } from "convex/react";
-import { BadgeCheck, Camera, ChevronLeft, Send, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Ban, Camera, ChevronLeft, Flag, Send, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Thumb } from "@/components/cart/parts";
+import { ReportDialog } from "@/components/moderation/ReportDialog";
 import { FocusMissing, FocusShell, FocusSkeleton } from "@/components/orders/FocusBits";
 import { chatDay, hm } from "@/components/orders/format";
 import { uploadError, uploadPhoto } from "@/components/orders/upload";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Dialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { api, type Id } from "@/convex/api";
 import type { ChatMessageRow, ChatThread } from "@/convex/returns/orders";
@@ -34,6 +39,13 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
   const send = useMutation(api.chat.send);
   const markRead = useMutation(api.chat.markRead);
   const getUrl = useMutation(api.chat.generateUploadUrl);
+  const reportMessage = useMutation(api.moderation.reportMessage);
+  const reportPerson = useMutation(api.moderation.reportPerson);
+  const block = useMutation(api.moderation.block);
+  const unblock = useMutation(api.moderation.unblock);
+  const [report, setReport] = useState<{ kind: "person" } | { kind: "message"; messageId: string } | null>(null);
+  const [confirmBlock, setConfirmBlock] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +76,8 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
           ? "You're sending a lot quickly. Wait a moment, then try again."
           : code === "CHAT_CLOSED"
             ? "Chat is closed for this order."
+            : code === "CHAT_BLOCKED"
+              ? "This chat is closed because one of you blocked the other."
             : "We couldn't send that. Check your connection and try again.",
       );
     } finally {
@@ -141,6 +155,40 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
             </h1>
             {t.replyNote ? <div className="cap">{t.replyNote}</div> : null}
           </div>
+          <div className="flex flex-none items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setReport({ kind: "person" })}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-transparent px-2.5 text-[13px] font-semibold text-subtle hover:bg-canvas"
+            >
+              <Flag aria-hidden className="size-4" strokeWidth={1.75} />
+              Report
+            </button>
+            {t.blocked.byMe ? (
+              <button
+                type="button"
+                disabled={blockBusy}
+                onClick={async () => {
+                  setBlockBusy(true);
+                  await unblock({ orderId: id }).catch(() => setError("We couldn't unblock. Try again."));
+                  setBlockBusy(false);
+                }}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-transparent px-2.5 text-[13px] font-semibold text-forest hover:bg-canvas"
+              >
+                <Ban aria-hidden className="size-4" strokeWidth={1.75} />
+                Unblock
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmBlock(true)}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border-0 bg-transparent px-2.5 text-[13px] font-semibold text-subtle hover:bg-canvas"
+              >
+                <Ban aria-hidden className="size-4" strokeWidth={1.75} />
+                Block
+              </button>
+            )}
+          </div>
         </div>
 
         <div role="log" aria-live="polite" aria-label="Messages" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-[22px] m:p-4">
@@ -180,10 +228,23 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
                         <img src={url} alt={`Photo ${i + 1}`} className="max-h-[220px] w-[220px] max-w-full rounded-xl object-cover" />
                       </a>
                     ))}
+                    {m.removed ? <span className="text-subtle italic">This message was removed by Farmkeke.</span> : null}
                     {m.body ? <span className={`whitespace-pre-line ${m.photos.length ? "mt-1.5 block px-2" : ""}`}>{m.body}</span> : null}
                     <div className={`mt-1 text-[11px] ${m.mine ? "text-[#A9C4A0]" : "text-[#9A9E95]"} ${m.photos.length && !m.body ? "px-2 pb-0.5" : ""}`}>
                       {hm(m.at)}
                       {m.mine && m.read ? " · Read" : ""}
+                      {m.canReport ? (
+                        <>
+                          {" · "}
+                          <button
+                            type="button"
+                            onClick={() => setReport({ kind: "message", messageId: m._id })}
+                            className="cursor-pointer border-0 bg-transparent p-0 text-[11px] text-[#9A9E95] underline-offset-2 hover:underline"
+                          >
+                            Report<span className="sr-only"> this message</span>
+                          </button>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -224,7 +285,13 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
             </button>
           </form>
         ) : (
-          <p className="sm m-0 px-[22px] py-4 shadow-[inset_0_1px_0_#EEF0EB]">Chat is closed for this order.</p>
+          <p className="sm m-0 px-[22px] py-4 shadow-[inset_0_1px_0_#EEF0EB]">
+            {t.blocked.byMe
+              ? `You blocked ${t.counterpart.name}, so neither of you can send messages. Unblock to message again.`
+              : t.blocked.byThem
+                ? "You can't send messages in this chat. Contact support if you need help with this order."
+                : "Chat is closed for this order."}
+          </p>
         )}
         {error ? (
           <p role="alert" className="field-error m-0 px-[22px] pb-3">
@@ -232,6 +299,50 @@ function Chat({ orderId, thread: t }: { orderId: string; thread: NonNullable<Cha
           </p>
         ) : null}
       </section>
+      <ReportDialog
+        open={report !== null}
+        onClose={() => setReport(null)}
+        title={report?.kind === "message" ? "Report this message" : `Report ${t.counterpart.name}`}
+        onSubmit={(reason, details) =>
+          report?.kind === "message"
+            ? reportMessage({ messageId: report.messageId as Id<"messages">, reason, details })
+            : reportPerson({ orderId: id, reason, details })
+        }
+      />
+      <Modal
+        open={confirmBlock}
+        onClose={() => setConfirmBlock(false)}
+        title={`Block ${t.counterpart.name}?`}
+        width={440}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirmBlock(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={blockBusy}
+              onClick={async () => {
+                setBlockBusy(true);
+                try {
+                  await block({ orderId: id });
+                  setConfirmBlock(false);
+                } catch {
+                  setError("We couldn't block. Try again.");
+                } finally {
+                  setBlockBusy(false);
+                }
+              }}
+            >
+              Block
+            </Button>
+          </div>
+        }
+      >
+        <p className="sm m-0">
+          Neither of you will be able to send messages in your chats. Your order still goes ahead as normal. Farmkeke is told so we can check everything&apos;s OK.
+        </p>
+      </Modal>
     </FocusShell>
   );
 }

@@ -2,18 +2,18 @@
   "title": "Refund and dispute policy",
   "nav": "Refund and dispute policy",
   "draft": false,
-  "updated": "17 November 2026",
+  "updated": "12 December 2026",
   "description": "How Farmkeke protects your payment, what happens if a farm doesn't accept, how to report a problem, and how refunds are paid.",
-  "short": "**In short:** you pay through Paystack only after the farm accepts your order. If something is wrong with it, report it within 24 hours of delivery or collection, and we'll refund you.",
+  "short": "**In short:** you pay through Paystack only after the farm accepts your order. Farmkeke holds the farm's share until you confirm it arrived. If something is wrong, report it before the farm is paid, and we'll refund you.",
   "sections": [
     {
       "title": "Your buyer protection",
       "blocks": [
         {
-          "p": "Payments are made through Paystack, a licensed payment company. You pay only after the farm has accepted your order, and Paystack passes each farm its share of your payment directly."
+          "p": "Payments are made through Paystack, a licensed payment company. You pay only after the farm has accepted your order. Farmkeke holds each farm's share of your payment until you confirm your order arrived in good condition, then pays the farm."
         },
         {
-          "p": "If your order arrives damaged, incomplete, wrong or not as described, report it within **24 hours** of delivery or collection, and Farmkeke refunds you for what went wrong, even when the farm has already been paid. Pickup orders wait at the farm for 3 days once they are ready."
+          "p": "If your order arrives damaged, incomplete, wrong or not as described, report it from your order page, and Farmkeke refunds you for what went wrong. You can report it until Farmkeke pays the farm, so please report it before you confirm you've received your order. Pickup orders wait at the farm for 3 days once they are ready."
         }
       ],
       "id": "s1"
@@ -31,7 +31,7 @@
       "title": "Reporting a problem",
       "blocks": [
         {
-          "p": "If your order is damaged, incomplete, wrong or not as described, report it from your order page within **24 hours** of delivery or collection. Please include:"
+          "p": "If your order is damaged, incomplete, wrong or not as described, report it from your order page before you confirm you've received it. You can report it until Farmkeke pays the farm. Please include:"
         },
         {
           "ul": [
@@ -41,7 +41,7 @@
           ]
         },
         {
-          "p": "After 24 hours the order closes and can no longer be reported from the order page, but you can still contact support."
+          "p": "If you don't confirm or report, our team may call you to check everything arrived in good condition before paying the farm. Once the farm is paid, the order can no longer be reported from the order page, but you can still contact support."
         }
       ],
       "id": "s3"
@@ -76,7 +76,7 @@
           "p": "Refunds go back to the card or bank account you paid with, through Paystack, against your original payment. Banks usually show a refund within 3 to 10 working days. You can track it on your order page using the refund reference."
         },
         {
-          "p": "Farmkeke pays your refund straight away and settles anything the farm owes with the farm separately, so you never wait for the farm."
+          "p": "Farmkeke pays your refund from the money it holds for the farm, so you never wait for the farm."
         }
       ],
       "id": "s6"

@@ -10,7 +10,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Basket, ChevronRight, Verified } from "@/components/icons";
+import { Basket, ChevronRight, MoreDots, Verified } from "@/components/icons";
 import { Avatar, BackIcon, Text } from "@/components/ui";
 import { borders, colors, spacing } from "@/theme/tokens";
 import { fonts } from "@/theme/typography";
@@ -20,7 +20,20 @@ type Right =
   | { kind: "farm"; name: string; photoUrl: string | null; onPress: () => void }
   | { kind: "buyer"; name: string; photoUrl: string | null };
 
-export function ChatHeader({ name, verified = false, subtitle, right }: { name: string; verified?: boolean; subtitle: string; right: Right }) {
+export function ChatHeader({
+  name,
+  verified = false,
+  subtitle,
+  right,
+  onMore,
+}: {
+  name: string;
+  verified?: boolean;
+  subtitle: string;
+  right: Right;
+  /** ⋯: report and block (features/moderation) */
+  onMore?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
@@ -59,6 +72,17 @@ export function ChatHeader({ name, verified = false, subtitle, right }: { name: 
       ) : (
         <Face name={right.name} photoUrl={right.photoUrl} size={40} />
       )}
+      {onMore ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`More: report or block ${name}`}
+          hitSlop={6}
+          onPress={onMore}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <MoreDots size={22} color={colors.ink} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

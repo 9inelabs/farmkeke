@@ -122,12 +122,12 @@ export declare const PERMISSIONS: readonly [{
     readonly key: "support.view";
     readonly group: "Customer care";
     readonly label: "See the support inbox";
-    readonly description: "Messages from the contact form and the app.";
+    readonly description: "Messages from the contact form and the app, and reports of messages, reviews and people.";
 }, {
     readonly key: "support.manage";
     readonly group: "Customer care";
     readonly label: "Reply to support messages";
-    readonly description: "Reply, assign and resolve.";
+    readonly description: "Reply, assign and resolve. Handle reports: remove messages, hide reviews.";
 }, {
     readonly key: "chat.view";
     readonly group: "Customer care";

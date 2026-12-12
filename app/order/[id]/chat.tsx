@@ -13,6 +13,7 @@ import { ScreenHeader, Skeleton, StatusScreen, Text, Button } from "@/components
 import { ChatHeader, ChatOrderCard } from "@/features/chat/ChatHeader";
 import { ChatThread } from "@/features/chat/ChatThread";
 import { chatPalette } from "@/features/chat/palette";
+import { blockedNote, useChatSafety } from "@/features/moderation/ChatSafety";
 import { badge } from "@/features/orders/status";
 import { useOrder } from "@/features/orders/useOrder";
 import { formatNaira } from "@/lib/money";
@@ -29,6 +30,7 @@ export default function OrderChat() {
   const send = useMutation(api.chat.send);
   const markRead = useMutation(api.chat.markRead);
   const generateUploadUrl = useMutation(api.chat.generateUploadUrl);
+  const safety = useChatSafety({ orderId: thread ? orderId : undefined, name: thread?.counterpart.name ?? "the farm", blocked: thread?.blocked });
 
   // Mark read on open and as new messages arrive
   const newest = results[0]?._id;
@@ -75,6 +77,7 @@ export default function OrderChat() {
           photoUrl: thread.counterpart.photoUrl,
           onPress: () => farm && router.push({ pathname: "/farm/[id]", params: { id: farm.farmId } }),
         }}
+        onMore={safety.openMenu}
       />
       <ChatOrderCard
         imageUrl={thread.order.imageUrl}
@@ -84,7 +87,8 @@ export default function OrderChat() {
         onPress={() => router.push({ pathname: "/order/[id]", params: { id } })}
       />
       <ChatThread
-        messages={results.map((m) => ({ _id: m._id, mine: m.mine, body: m.body, photos: m.photos, at: m.at, read: m.read }))}
+        messages={results.map((m) => ({ _id: m._id, mine: m.mine, body: m.body, photos: m.photos, at: m.at, read: m.read, removed: m.removed, canReport: m.canReport }))}
+        onReport={safety.reportMessage}
         loading={status === "LoadingFirstPage" || status === "LoadingMore"}
         onLoadMore={() => status === "CanLoadMore" && loadMore(30)}
         header={
@@ -96,7 +100,7 @@ export default function OrderChat() {
         }
         empty={`Ask ${thread.counterpart.name} anything about this order. Farmkeke can read this chat to keep everyone safe.`}
         canSend={thread.canSend}
-        closedNote="This order didn't go ahead, so the chat is closed. Contact support if you need help."
+        closedNote={blockedNote(thread.blocked, thread.counterpart.name) ?? "This order didn't go ahead, so the chat is closed. Contact support if you need help."}
         placeholder="Type a message…"
         maxPhotos={4}
         generateUploadUrl={() => generateUploadUrl({})}
@@ -104,6 +108,7 @@ export default function OrderChat() {
           await send({ orderId, side: "shop", body, photoIds: photoIds as Id<"_storage">[] });
         }}
       />
+      {safety.sheets}
     </View>
   );
 }

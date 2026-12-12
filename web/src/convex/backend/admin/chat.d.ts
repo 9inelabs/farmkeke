@@ -35,6 +35,8 @@ export declare const messages: import("convex/server").RegisteredQuery<"public",
         mine: boolean;
         body: string;
         photos: string[];
+        removed: boolean;
+        canReport: boolean;
         at: number;
         read: boolean;
     }[];

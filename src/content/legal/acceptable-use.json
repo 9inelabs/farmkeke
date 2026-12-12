@@ -2,7 +2,7 @@
   "title": "Acceptable use policy",
   "nav": "Acceptable use",
   "draft": false,
-  "updated": "17 November 2026",
+  "updated": "12 December 2026",
   "description": "What can be sold on Farmkeke, and how shoppers, farmers and visitors must use the website and app.",
   "short": "**In short:** Farmkeke is for buying and selling genuine farm produce, paid for through Farmkeke. No unsafe or illegal products, no payments outside Farmkeke, no fraud, abuse or misuse of the service. If someone breaks these rules, we can remove content, pause sales and suspend or close accounts.",
   "sections": [
@@ -59,6 +59,9 @@
       "title": "How you must behave",
       "blocks": [
         {
+          "p": "We have zero tolerance for objectionable content and abusive behaviour. Anything that breaks the rules below is removed, and the account that posted it may be suspended or closed."
+        },
+        {
           "ul": [
             "Give true information about yourself, your farm, your address and your bank account.",
             "Be honest and respectful in reviews and chats. Do not post anything false, abusive, hateful, obscene, or private about someone else.",
@@ -96,7 +99,21 @@
       "title": "Reporting a problem",
       "blocks": [
         {
-          "p": "If you see something on Farmkeke that breaks this policy, or a farmer or shopper asks you to pay outside Farmkeke, tell us at [support@farmkeke.com](mailto:support@farmkeke.com) or through the [contact page](/contact)."
+          "p": "If something on Farmkeke breaks this policy, report it to us:"
+        },
+        {
+          "ul": [
+            "**A chat message:** in the app, press and hold the message; on the website, tap **Report** under it.",
+            "**The person you're chatting with:** tap **⋯** at the top of the chat in the app, or **Report** on the website.",
+            "**A review:** tap **Report** on the review.",
+            "**Anything else**, or if a farmer or shopper asks you to pay outside Farmkeke: email [support@farmkeke.com](mailto:support@farmkeke.com) or use the [contact page](/contact)."
+          ]
+        },
+        {
+          "p": "You can also **block** the other person from the chat (**⋯** in the app, **Block** on the website). Neither of you can then send messages until you unblock them. Your order still goes ahead, and we're told so we can check everything is OK."
+        },
+        {
+          "p": "We look at every report within 24 hours. We remove messages and reviews that break this policy and suspend or close the accounts responsible, and we tell you when we've acted. The person you report isn't told who reported them."
         }
       ],
       "id": "s8"

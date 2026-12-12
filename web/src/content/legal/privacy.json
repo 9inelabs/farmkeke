@@ -33,7 +33,7 @@
             "your location, only if you tap “Use my location”, to find your delivery area or place your pin",
             "your orders, bills, payments, refunds and pickup collections",
             "payment details from Paystack: card type, the last 4 digits, expiry and bank. If you choose to save a card, a secure token from Paystack lets us charge it again. We never receive your full card number or PIN.",
-            "messages and photos you send to farms or to our support team, problem reports, and reviews",
+            "messages and photos you send to farms or to our support team, problem reports, reviews, and any reports or blocks you make about a message, review or person",
             "your notification choices, and a device token if you allow notifications in the app"
           ]
         },
@@ -55,7 +55,7 @@
         {
           "ul": [
             "**To provide our service** (performing our contract with you): taking and delivering orders, holding and releasing payments, refunds, pickup codes, and order updates by email and app notification, and by text message for a few important ones, such as your bill.",
-            "**To check farmers and riders, and keep Farmkeke safe** (legitimate interests and legal obligations): verifying identity and documents, preventing fraud and misuse, handling problem reports, and keeping records of staff actions.",
+            "**To check farmers and riders, and keep Farmkeke safe** (legitimate interests and legal obligations): verifying identity and documents, preventing fraud and misuse, handling problem reports and reports of messages, reviews or people (staff can read order chats to look into a report, and may remove a message or hide a review that breaks our rules), and keeping records of staff actions.",
             "**To meet the law** (legal obligation): accounting and tax records, and answering lawful requests from authorities.",
             "**To improve Farmkeke** (legitimate interests): understanding what goes wrong, such as failed payments and late orders, so we can fix it.",
             "**With your consent:** using your device location, saving a card, and app notifications. You can withdraw consent at any time in your device or account settings."
@@ -80,7 +80,9 @@
             "**Expo** (app notifications): your device token and the notification text.",
             "**Convex** (our database and file storage), where your information is stored.",
             "**Sentry** (crash reports): when the app or website hits an error, a technical report of what went wrong, your device or browser type, and the screen you were on. We remove names, phone numbers, email addresses and payment links before a report is sent.",
-            "**OpenStreetMap** (maps): when you view a map or tap “Use my location”, your device sends your location to OpenStreetMap's services to show the map and find the address.",
+            "**OpenStreetMap** (maps on the website): when you view a map or tap “Use my location” on the website, your browser sends your location to OpenStreetMap's services to show the map and find the address.",
+            "**Google** (maps and addresses in the Android app): when you view a map in the Farmkeke app on an Android phone, the map area you look at and, if you allow location, your device's location go to Google Maps to show the map. When you tap “Use my location”, your phone's own address lookup (Google on Android) turns your location into an address. Google's use of this information is covered by [Google's privacy policy](https://policies.google.com/privacy).",
+            "**Apple** (maps and addresses in the iPhone app): the same, using Apple Maps and your iPhone's address lookup. Apple's use is covered by [Apple's privacy policy](https://www.apple.com/legal/privacy/).",
             "**Professional advisers, auditors and authorities**, when the law requires it or to protect our rights, and a buyer of our business if Farmkeke is ever sold, under the same protections."
           ]
         },
@@ -94,7 +96,7 @@
       "title": "Transfers outside Nigeria",
       "blocks": [
         {
-          "p": "Some of our service providers, including Convex, Resend, Expo and Sentry, store or process information outside Nigeria, for example in the United States or Europe. When information leaves Nigeria, we rely on the safeguards the NDPA allows, such as contracts that require the provider to protect it to an adequate standard."
+          "p": "Some of our service providers, including Convex, Resend, Expo, Sentry, Google and Apple, store or process information outside Nigeria, for example in the United States or Europe. When information leaves Nigeria, we rely on the safeguards the NDPA allows, such as contracts that require the provider to protect it to an adequate standard."
         }
       ],
       "id": "s5"
@@ -107,6 +109,7 @@
             "**Your account:** until you delete it.",
             "**Orders, payments and refunds:** 6 years after the order, for accounting and tax law.",
             "**Messages, problem reports and support conversations:** 2 years after the order or ticket is closed, in case of a later dispute.",
+            "**Reports and blocks:** reports for 2 years after they're handled; a block until the person who made it removes it or deletes their account.",
             "**Farmer applications and documents:** while the farm sells on Farmkeke and for 2 years after it stops. For rejected applications, 1 year.",
             "**Rider records:** while the rider works with Farmkeke and for 2 years after.",
             "**Text message logs:** 1 year.",

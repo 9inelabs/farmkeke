@@ -33,7 +33,8 @@ export function ChatView({ orderId }: { orderId: string }) {
     body: m.body,
     photos: m.photos,
     at: m.at,
-    tag: m.side === "shop" ? "Shopper" : "Farm",
+    // Removed after a report: staff still see what was said
+    tag: (m.side === "shop" ? "Shopper" : "Farm") + (m.removed ? " · removed by Farmkeke" : ""),
   }));
   return (
     <>

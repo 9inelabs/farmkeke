@@ -39,7 +39,9 @@ const MESSAGES: Record<string, string> = {
   NOTHING_TO_SEND: "Nothing to send: what the farm owes for earlier refunds, plus Paystack's fee, is more than these orders' shares.",
   NO_ORDERS: "Pick at least one order.",
   CANNOT_CONFIRM: "This order can't be confirmed now. It may not be delivered yet, or it's already confirmed or paid.",
-  NOTE_REQUIRED: "Add a note about the call. It's saved in the audit log.",
+  NOTE_REQUIRED: "Add a note. It's saved in the audit log.",
+  ALREADY_HANDLED: "Someone has already dealt with this report. The list has the latest.",
+  NOTHING_TO_RESTORE: "There's nothing to put back for this report.",
   LINK_NOT_FOUND: "We couldn't find that product, farm or category. Check it's live, then try again.",
 };
 

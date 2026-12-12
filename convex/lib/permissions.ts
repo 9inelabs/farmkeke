@@ -38,8 +38,8 @@ export const PERMISSIONS = [
   { key: "disputes.view", group: "Customer care", label: "See problem reports", description: "Disputes and their messages." },
   { key: "disputes.manage", group: "Customer care", label: "Handle problem reports", description: "Assign, add notes, message both sides. Gets problem alerts." },
   { key: "disputes.decide", group: "Customer care", label: "Decide problem reports", description: "Full refund, part refund or no refund, and whether the farm pays its part back." },
-  { key: "support.view", group: "Customer care", label: "See the support inbox", description: "Messages from the contact form and the app." },
-  { key: "support.manage", group: "Customer care", label: "Reply to support messages", description: "Reply, assign and resolve." },
+  { key: "support.view", group: "Customer care", label: "See the support inbox", description: "Messages from the contact form and the app, and reports of messages, reviews and people." },
+  { key: "support.manage", group: "Customer care", label: "Reply to support messages", description: "Reply, assign and resolve. Handle reports: remove messages, hide reviews." },
   { key: "chat.view", group: "Customer care", label: "Read order chats", description: "Messages between shoppers and farms." },
   { key: "messages.send", group: "Customer care", label: "Send messages", description: "Notifications to every shopper, every farmer or one person, in the app and by push." },
 
